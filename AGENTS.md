@@ -53,7 +53,8 @@ Run from the repository root, in PowerShell or Git Bash (the justfile calls Git 
 - Commit only when the user asks; never push. A release follows the checklist in docs/maintaining.md.
 
 ## Where to look
-- README.md: options, generated trees, the decision index.
+- README.md: options, generated trees and, last, the decision index (longer than one read; read
+  it one area table at a time).
 - docs/decisions/: one record per decision, by area.
 - docs/maintaining.md: matrix details, decision-log formats, release checklist, adherence protocol.
 - docs/adherence-log.md: results of the adherence protocol.

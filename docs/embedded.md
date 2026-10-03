@@ -303,8 +303,11 @@ against its README and `template/template.yaml`. The installed 1.2.0 used for th
 
    An ask rule prompts even in auto mode, where a command missing from every list could be
    approved by the classifier; that is why flashing commands go in `ask` rather than staying
-   unlisted. `cargo run *` is already an ask rule. `.cargo/` is a protected path, so a runner
-   change also needs your approval.
+   unlisted. `cargo run *` is already an ask rule. `.cargo/` is a protected path, but in auto
+   mode the classifier, not you, decides on writes there. To be asked about every runner change
+   Claude makes with its file tools, also add `"Edit(.cargo/**)",` to `ask`; as an ask rule it
+   matches a `.cargo` folder at any depth. A shell write there (a redirect, `tee`, a script) is
+   not matched by ask rules and still reaches the classifier.
 10. AGENTS.md (it stays well under 120 lines; 101 in the check):
     - Commands: replace the first four bullets with
 

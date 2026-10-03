@@ -15,6 +15,7 @@ Errors (exit code 1):
     an unknown area code;
   - a Decision, Default, Why, Alternatives or Sources cell is empty, or the ID's link does not
     point at its record;
+  - a Decision, Why or Alternatives cell is longer than 200, 250 or 160 characters (MAX_LENGTH);
   - a record lacks a field, or has no row;
   - a Files cell names a path that does not exist;
   - a Markdown instruction file shows an ID outside an HTML comment (D-DL-03).
@@ -39,6 +40,8 @@ START, END = "<!-- decision-index:start -->", "<!-- decision-index:end -->"
 COLUMNS = ("ID", "Decision", "Default", "Option", "Why", "Alternatives", "Files", "Sources")
 NON_EMPTY = ("Decision", "Default", "Why", "Alternatives", "Sources")
 NO_DASH = ("Why", "Sources")  # D-DL-04: every decision states its reason and its evidence
+# D-DL-01: short rows, so each area table reads on its own; the record holds the detail.
+MAX_LENGTH = {"Decision": 200, "Why": 250, "Alternatives": 160}  # characters
 FIELDS = ("Decision", "Default / option", "Why", "Alternatives", "Implemented in",
           "Enforced by", "Revisit when", "Status")
 AREAS = {  # section 4.1: one record file per area code
@@ -260,6 +263,10 @@ def check_rows(rows, records, names):
         for col in NON_EMPTY:
             if not row[col] or (col in NO_DASH and row[col] in ("-", "—")):
                 error(f"{where}: {did} has an empty {col} cell")
+        for col, limit in MAX_LENGTH.items():
+            if len(row[col]) > limit:
+                error(f"{where}: {did} {col} cell has {len(row[col])} characters, more than "
+                      f"{limit}; shorten it and leave the detail to the record")
         file = AREAS.get(did[2:4], "?")
         if row["file"] != file:
             error(f"{where}: {did} must link to docs/decisions/{file}")

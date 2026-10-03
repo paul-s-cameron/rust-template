@@ -10,35 +10,50 @@ In **Why**, [verified] means run on the maintainer's machine (2026-10-02 unless 
 
 ## D-DL-01 Template README
 - **Decision:** `README.md` is the entry point for people and for a fresh agent session. It holds,
-  in order: what the template is and a quick start (interactive, `--silent -d ...`, and the
-  favorite); the options table; the generated trees; the decision index, one row per decision
-  with ID, decision, default, option, a one- or two-sentence why, alternatives, files and sources,
-  each ID linking to its record; "Customising", every documented post-generation edit;
-  "Embedded / no_std" (D-TL-34); the update path (D-CG-19); "Personal setup" (D-AG-09); and a
-  link to `docs/maintaining.md`. It also has a short workflow summary and a list of known
-  limitations. Deviation from the design: the exact snippets live in `docs/customising.md` and
-  `docs/embedded.md`, which the README's Customising and Embedded / no_std sections summarise and
-  link, because with the steps and checks each edit needs they run to over 2,000 lines.
+  in order: what the template is, with a note on reading the file in parts; a quick start
+  (interactive, `--silent -d ...`, and the favorite); the options table; the generated trees; a
+  short workflow summary; "Customising", every documented post-generation edit;
+  "Embedded / no_std" (D-TL-34); the update path (D-CG-19); "Personal setup" (D-AG-09); a link to
+  `docs/maintaining.md`; known limitations; and last the decision index. The index has one table
+  per area, each under its own heading with a link to the area's record file, and one row per
+  decision with ID, decision, default, option, a one- or two-sentence why, alternatives, files
+  and sources, each ID linking to its record. Decision, Why and Alternatives cells stay within
+  200, 250 and 160 characters; the record holds the rest. Deviations from the design: the exact
+  snippets live in `docs/customising.md` and `docs/embedded.md`, which the README's Customising
+  and Embedded / no_std sections summarise and link, because with the steps and checks each edit
+  needs they run to over 2,000 lines; and the index comes last instead of after the generated
+  trees, because it is most of the file.
 - **Default / option:** Not an option.
 - **Why:** The developer asked that the README list and explain every decision, so that a new
-  thread or a person understands what was built and why. One row per decision keeps the whole log
-  readable in one pass, and the depth is one click away in the records (D-DL-02). Of the templates
-  studied, jonhoo's rust-ci-conf explains its choices only in comments beside the configuration,
+  thread or a person understands what was built and why. The whole file is longer than one read
+  by an agent: in the pre-release review a fresh session was shown only the part before the index,
+  and its next read, part of the index, was refused as too large [verified, 2026-10-03]. So the
+  guide comes first and reads in one pass, and the index follows in per-area tables that each
+  read on their own, with the depth one click away in the records (D-DL-02). The length limits
+  keep the rows from growing back. Of the templates studied, jonhoo's rust-ci-conf explains its
+  choices only in comments beside the configuration,
   with no index [documented: [DOCS.md](https://github.com/jonhoo/rust-ci-conf/blob/main/.github/DOCS.md)],
   and bevy_new_2d's design notes pair each pattern with its reasoning but carry no IDs,
   alternatives or sources [documented:
   [design.md](https://github.com/TheBevyFlock/bevy_new_2d/blob/main/docs/design.md)].
 - **Alternatives:** Everything in the README inside `<details>` blocks (about 1,000 lines);
-  comments only, as in rust-ci-conf; prose only, as in bevy_new_2d.
+  comments only, as in rust-ci-conf; prose only, as in bevy_new_2d. The index split into per-area
+  files behind a short README, which this record's first Revisit-when trigger proposed: the
+  developer wants every decision listed and explained in the README itself. Dropping the
+  Alternatives and Sources columns from the README: the rows would no longer show what was
+  rejected or on what evidence, and the D-DL-06 labels sit in Sources.
 - **Implemented in:** `README.md`, with the index tables between `<!-- decision-index:start -->`
   and `<!-- decision-index:end -->` in the format of `docs/maintaining.md`; `docs/customising.md`
   and `docs/embedded.md` for the snippets.
 - **Enforced by:** `scripts/check_decisions.py` (`just check-decisions`, template CI's `decisions`
-  job): the index exists and parses, every cell rule holds, every placeholder has exactly one row,
-  and every ID link reaches its record. The other sections are instruction only.
-- **Revisit when:** The index no longer reads in one pass; then split it per area behind one entry
-  point.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+  job): the index exists and parses, every cell rule holds, cell lengths included, every
+  placeholder has exactly one row, and every ID link reaches its record. The section order and
+  the other sections are instruction only.
+- **Revisit when:** The guide no longer reads in one pass, or one area table no longer reads on
+  its own; then shorten that area's rows or split the area.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
+  review: the index moved to the end, each area table links its record file, and cells have
+  length limits.
 
 ## D-DL-02 Detail records
 - **Decision:** Each decision has a record in `docs/decisions/<area>.md`, one file per area code,
@@ -101,8 +116,9 @@ In **Why**, [verified] means run on the maintainer's machine (2026-10-02 unless 
   repository. It fails on: no index or a malformed row; a placeholder that is not in the Option
   cell of exactly one row; a shipped config file with neither an ID nor a Files listing; an ID that
   is referenced but has no row, has two rows or records, or uses an unknown area; an empty
-  Decision, Default, Alternatives, Why or Sources cell, or `-` in Why or Sources; a link that
-  misses its record; a record that lacks a field or a row; a Files entry that does not exist; an
+  Decision, Default, Alternatives, Why or Sources cell, or `-` in Why or Sources; a Decision, Why
+  or Alternatives cell longer than 200, 250 or 160 characters (D-DL-01); a link that misses its
+  record; a record that lacks a field or a row; a Files entry that does not exist; an
   ID in the visible text of an instruction file. An ID that nothing outside the log references is
   a warning. The per-combination half (generated AGENTS.md at most 120 lines; every `just` recipe
   named in docs, skills, settings or CI exists) runs in `scripts/check_project.py` on every matrix
@@ -115,7 +131,9 @@ In **Why**, [verified] means run on the maintainer's machine (2026-10-02 unless 
   already. It was mutation-tested on a copy of the repository with a synthetic index: all 14
   injected defects were caught [verified]. The spec's list of failures was extended (empty
   Decision, Default and Alternatives cells, broken links, missing record fields, missing Files
-  paths, visible IDs) because each is a way for the log to rot unnoticed.
+  paths, visible IDs, and since the pre-release review over-long cells) because each is a way for
+  the log to rot unnoticed. The length check was seen failing on a copy with one Why cell
+  lengthened past its limit [verified, 2026-10-03].
 - **Alternatives:** A bash script; an xtask, ruled out with any root crate (D-CG-01); no check.
 - **Implemented in:** `scripts/check_decisions.py`; the root `justfile` (`check-decisions`);
   `.github/workflows/template-ci.yml`, job `decisions`; `scripts/check_project.py` (agents and
@@ -124,7 +142,8 @@ In **Why**, [verified] means run on the maintainer's machine (2026-10-02 unless 
   `just check-decisions` before each commit (D-CG-20).
 - **Revisit when:** The formats in `docs/maintaining.md` change; change the script in the same
   commit.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
+  review: the cell length check.
 
 ## D-DL-05 Documentation in a generated project
 - **Decision:** A generated project starts with: `README.md` (a TODO description, prerequisites
@@ -166,9 +185,9 @@ In **Why**, [verified] means run on the maintainer's machine (2026-10-02 unless 
 ## D-DL-06 Calibrated claims
 - **Decision:** The README and these records word evidence by its strength. Counts from surveys of
   other projects and templates are given without precise figures ("most", "a majority"); counts
-  of the developer's own repositories, a small fixed set listed in the research notes, may be exact
-  and are marked as own-repository evidence. 2026
-  arXiv results are labelled preprints. Vercel's AGENTS.md-versus-skills result is labelled
+  of the developer's own repositories, a small known set, may be exact and are marked as
+  own-repository evidence. 2026 arXiv results are labelled preprints. Vercel's
+  AGENTS.md-versus-skills result is labelled
   single-vendor, and the superpowers plugin's results self-reported. Supply-chain rules rest on
   general grounds, with the 2026 arrayref compromise and the Miri cache leak as illustrations
   only. Facts about Rust 1.97 to 1.100 are marked as dated, taken from changelogs, and nothing

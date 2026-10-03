@@ -14,9 +14,10 @@ developer's own code: bevy_galaxy (Bevy 0.18, about 18 kLOC), fathom_core (a no_
 the rover repository) and rover itself. "Own repositories" means observed in the developer's other
 repositories (odyssers, do_something, video_tool, svp_adjust and others) while the template was
 designed. "Dated" marks facts about Rust 1.97 to 1.100 taken from release posts and changelogs,
-true on 2026-10-03; nothing in the template depends on 1.100. Unmarked statements are judgement. In Implemented in, paths starting with `template/` are payload
-files, and `.claude/settings.json` means the generated project's settings (rendered from
-`template/.claude/settings.json.liquid`); the other paths are files of this repository.
+true on 2026-10-03; nothing in the template depends on 1.100. Unmarked statements are judgement.
+In Implemented in, paths starting with `template/` are payload files, and `.claude/settings.json`
+means the generated project's settings (rendered from `template/.claude/settings.json.liquid`);
+the other paths are files of this repository.
 
 ## D-TL-01 Toolchain pin
 - **Decision:** `rust-toolchain.toml` pins one exact stable release with `profile = "minimal"` and
@@ -175,7 +176,7 @@ files, and `.claude/settings.json` means the generated project's settings (rende
 - **Why:** Pedantic is cheapest on day one, before there is code to retrofit, and agents fix its
   findings cheaply. Measured: on fathom_core about 85% of strict's findings were real; rover
   turned pedantic down only for the retrofit cost (about 258 hits on existing code), and two other
-  repositories of the developer's adopted it. On bevy_galaxy strict as first specified gave 86
+  repositories of the developer's adopted it (own repositories). On bevy_galaxy strict as first specified gave 86
   hits per kLOC, mostly ECS and numeric noise, hence `standard` for Bevy. Each restriction lint
   targets a known agent failure: leftovers (`dbg_macro`, `todo`, `unimplemented`), panics in
   library code, printing instead of logging, silent suppressions, undocumented `unsafe`, discarded
@@ -298,9 +299,9 @@ files, and `.claude/settings.json` means the generated project's settings (rende
 - **Why:** Most projects never need `unsafe`, and `forbid` gives the strongest guarantee at no
   cost: no inner attribute can lower it, so allowing unsafe later is a deliberate manifest edit.
   The developer's rover uses `deny` for exactly that reason, since firmware needs unsafe; five of
-  the developer's repositories use `forbid` (own repositories). `deny` is the recommended value for FFI, embedded
-  and firmware, where `undocumented_unsafe_blocks` (D-TL-05) makes the SAFETY comment
-  mechanical.
+  the developer's repositories use `forbid` (own repositories). `deny` is the recommended value
+  for FFI, embedded and firmware, where `undocumented_unsafe_blocks` (D-TL-05) makes the SAFETY
+  comment mechanical.
 - **Alternatives:** `deny` as the default (proposed during research). No `unsafe_code` lint.
 - **Implemented in:** `template/Cargo.toml.liquid`; the placeholder in
   `template/cargo-generate.toml`; the presets in `template/pre.rhai`; the `unsafe` line of the
@@ -629,9 +630,9 @@ files, and `.claude/settings.json` means the generated project's settings (rende
 - **Default / option:** No option.
 - **Why:** The developer's repositories show both cases: osc-esp needs a tracked configuration for
   its target and runner, nnbuilder tracks an absolute MSVC path that breaks on other machines, and
-  bevy_galaxy gitignores its fast-build file. Cargo merges configuration from several levels
-  ([Cargo config](https://doc.rust-lang.org/cargo/reference/config.html)), so machine settings can
-  live outside the repository.
+  bevy_galaxy gitignores its fast-build file (own repositories). Cargo merges configuration from
+  several levels ([Cargo config](https://doc.rust-lang.org/cargo/reference/config.html)), so
+  machine settings can live outside the repository.
 - **Alternatives:** Never a config file. Shipping an inactive copy of Bevy's fast-build
   configuration (a copy of an upstream file rots; `docs/customising.md` links to it instead).
 - **Implemented in:** Nothing ships. Firmware keeps its vendor generator's tracked
@@ -795,8 +796,8 @@ files, and `.claude/settings.json` means the generated project's settings (rende
   Lints: D-TL-06.
 - **Default / option:** `kind` = `bevy`. The `kind` prompt itself is recorded under D-CG-04 and
   D-MO-09; this record covers what the `bevy` value adds.
-- **Why:** Bevy is the developer's main framework (eight or more repositories). Bevy's setup
-  guide recommends the dev profile split and dynamic linking while developing
+- **Why:** Bevy is the developer's main framework (eight or more repositories; own repositories).
+  Bevy's setup guide recommends the dev profile split and dynamic linking while developing
   ([Bevy setup](https://bevy.org/learn/quick-start/getting-started/setup/)); `wgpu-types` debug
   assertions cost heavily in debug builds
   ([bevy#14291](https://github.com/bevyengine/bevy/issues/14291)). nextest's own `--profile`
@@ -895,8 +896,8 @@ files, and `.claude/settings.json` means the generated project's settings (rende
   pays off only for projects that publish ([release-plz](https://release-plz.dev/docs)).
 - **Alternatives:** release-plz or cargo-dist by default.
 - **Implemented in:** `template/CHANGELOG.md`; `publish = false` in `template/Cargo.toml.liquid`
-  (members inherit it); step 11 of `template/AGENTS.md.liquid`. The extras belong in the README's
-  Customising section (D-DL-01).
+  (members inherit it); step 11 of `template/AGENTS.md.liquid`. The extras are in
+  `docs/customising.md`, Releases (D-DL-01).
 - **Enforced by:** `scripts/check_project.py`: `publish = false` and the `[Unreleased]` heading.
   `.claude/settings.json` asks before `cargo publish`, `cargo yank` and `cargo owner`.
 - **Revisit when:** A project starts publishing crates or binaries.
@@ -917,8 +918,8 @@ files, and `.claude/settings.json` means the generated project's settings (rende
 - **Default / option:** `license` = `proprietary` | `MIT OR Apache-2.0` | `MIT` | `Apache-2.0` |
   `Prosperity-3.0.0`; preset `proprietary` for app and bevy, `MIT OR Apache-2.0` for lib.
 - **Why:** Three of the developer's repositories have a manifest licence that disagrees with
-  their files. A template that silently gives a private application MIT is a reported complaint
-  ([ratatui/templates#118](https://github.com/ratatui/templates/issues/118)). Libraries follow the
+  their files (own repositories). A template that silently gives a private application MIT is a
+  reported complaint ([ratatui/templates#118](https://github.com/ratatui/templates/issues/118)). Libraries follow the
   ecosystem's dual licence ([API guidelines](https://rust-lang.github.io/api-guidelines/necessities.html)).
   Cargo's `license` takes SPDX expressions and `license-file` covers the rest
   ([manifest](https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields);
@@ -958,17 +959,32 @@ files, and `.claude/settings.json` means the generated project's settings (rende
 - **Status:** accepted, template v0.1.0, 2026-10-03.
 
 ## D-TL-34 Embedded is not a kind
-- **Decision:** There is no embedded kind and no `no_std` option. The README's "Embedded /
-  no_std" section lists exact edits: the toolchain channel (or `esp`) and `targets`; a
-  `.cargo/config.toml` with build target, runner and `build-std`; `test = false` and
-  `harness = false`; `std` and `alloc` features; `std_instead_of_core`, `std_instead_of_alloc`
-  and `alloc_instead_of_core` at warn; embedded profiles; one
-  `cargo clippy --target <triple> --no-default-features --lib -- -D warnings` per configuration,
-  never `--all-targets` on bare metal; host tests with `--target host-tuple`;
-  `unsafe_policy = deny`; and permission changes (drop `cargo test` and `cargo nextest` from allow
-  once a runner flashes a device; never allow `cargo run`, `cargo embed`, `probe-rs` or
-  `espflash`). Firmware starts from a vendor generator, then takes this template's agent files,
-  justfile and settings.
+- **Decision:** There is no embedded kind and no `no_std` option. `docs/embedded.md` gives the
+  exact edits, in order, for three cases. (1) A no_std library generated with `kind = lib` and
+  `unsafe_policy = deny` (D-TL-10): the bare-metal target in `rust-toolchain.toml`'s `targets`;
+  `std` and `alloc` features, `std` the default; `std_instead_of_core`, `std_instead_of_alloc`
+  and `alloc_instead_of_core` at warn; `#![no_std]`, with `alloc` behind its feature; and a
+  `lint-target` recipe in `verify` with one
+  `cargo clippy --lib --target <triple> --no-default-features [--features alloc] -- -D warnings`
+  line per configuration (`-p <crate>` in a workspace). (2) Firmware from a vendor generator
+  (esp-generate, or knurling's app-template) with this template's agent files, justfile,
+  settings, lint tables, Clippy, rustfmt and cargo-deny configuration and CI layered on. The
+  vendor's files that know the chip stay: its tracked `.cargo/config.toml` (target and runner),
+  `rust-toolchain.toml` (`esp` on Xtensa chips; app-template ships none, so the template's is
+  copied with the target added), its profiles (esp-generate's are `opt-level = "s"`, and for
+  release `lto = "fat"`, `codegen-units = 1`, `debug = 2`), `test = false` and `harness = false`,
+  `build.rs` and the linker scripts. esp-generate's AGENTS.md becomes `docs/dev/esp.md`. The gate
+  lints for the chip and builds the release firmware; `just flash` and `just test-device` are for
+  the user. (3) Both in one workspace, with host tests and host lints through
+  `--target host-tuple`. Never `--all-targets` on bare metal. Permissions for firmware:
+  `cargo test`, `cargo nextest`, `just test` and `just test-one` leave `allow`; `cargo test`,
+  `cargo nextest`, `cargo embed`, `cargo flash`, `cargo espflash`, `probe-rs`, `espflash`,
+  `just flash` and `just test-device` (and app-template's `cargo rb` and `cargo rrb`) go in `ask`
+  beside `cargo run`, and optionally `Edit(.cargo/**)`, because in auto mode a write to the
+  protected `.cargo/` goes to the classifier (D-CC-02). Deviation from the design: the design had the README carry the edits,
+  including a new `.cargo/config.toml` with build target, runner and `build-std`, and embedded
+  profiles. The implementation keeps the generator's own files for these, because the generator
+  writes them for the chip, and the snippets live in `docs/embedded.md` (D-DL-01).
 - **Default / option:** No option.
 - **Why:** Toolchains, runners and HAL features are vendor-specific, and the vendors maintain
   generators ([esp-generate](https://github.com/esp-rs/esp-generate),
@@ -977,11 +993,15 @@ files, and `.claude/settings.json` means the generated project's settings (rende
   configuration, missed 9 lint failures there, hence one Clippy line per configuration. The
   evidence for a `no_std` option is a single crate.
 - **Alternatives:** An `embedded` kind. A `no_std` boolean.
-- **Implemented in:** The README's Embedded / no_std section (D-DL-01); nothing in `template/`.
+- **Implemented in:** `docs/embedded.md`, which the README's Embedded / no_std section summarises
+  and links (D-DL-01); nothing in `template/`.
 - **Enforced by:** Instruction only.
-- **Revisit when:** A second embedded project starts from this template, or a vendor generator
-  ships agent files of its own.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Revisit when:** A second embedded project starts from this template, or a vendor generator's
+  agent files cover the workflow, lints and gate that this template adds. esp-generate v1.4.0's
+  `agents` option already writes an AGENTS.md, which `docs/embedded.md` keeps as
+  `docs/dev/esp.md`.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
+  review: the record describes `docs/embedded.md`.
 
 ## D-TL-35 No tidy test
 - **Decision:** The template ships no tidy test. A `tests/it/tidy.rs` module (module docs, FIXME
@@ -995,7 +1015,7 @@ files, and `.claude/settings.json` means the generated project's settings (rende
   off once a project has conventions of its own that no lint covers.
 - **Alternatives:** A tidy test by default, as a separate binary or as a module of `tests/it`.
 - **Implemented in:** Nothing ships. The new-crate line of `template/AGENTS.md.liquid` (workspace
-  layout); the extra belongs in the README's Customising section (D-DL-01).
+  layout); the extra is in `docs/customising.md`, Tests > A tidy test (D-DL-01).
 - **Enforced by:** Instruction only.
 - **Revisit when:** A project accumulates conventions that no lint checks.
 - **Status:** accepted, template v0.1.0, 2026-10-03.

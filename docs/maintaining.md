@@ -152,12 +152,16 @@ that is replaced keeps its row and record, and its Status says what superseded i
 
 ### The README index
 
-All index tables sit between two marker lines in README.md, one table per area under a
-`### <AREA>: <name>` heading:
+The index is the last section of README.md, after the guide, so that the guide reads in one pass
+and the index one area at a time (D-DL-01). All index tables sit between two marker lines, one
+table per area under a `### <AREA>: <name>` heading and a line naming the area's record file, so
+that each table stands on its own. The parser reads only the lines that start with `|`:
 
 ```markdown
 <!-- decision-index:start -->
 ### WF: development workflow and conduct
+
+Records: [docs/decisions/workflow.md](docs/decisions/workflow.md).
 
 | ID | Decision | Default | Option | Why | Alternatives | Files | Sources |
 |---|---|---|---|---|---|---|---|
@@ -172,6 +176,9 @@ Cell rules:
 - **Decision**, **Default**, **Alternatives**: never empty. Default is `-` when there is nothing
   to default.
 - **Why** and **Sources**: never empty and never `-`. Why is one or two sentences.
+- Length: Decision at most 200 characters (what was decided, in one sentence), Why at most 250,
+  Alternatives at most 160 (the options, with a reason of a few words at most). Lists of rules,
+  version details and the reasons against each alternative belong in the record.
 - **Option**: `-`, or the placeholders this decision introduces as comma-separated code spans
   (`` `commit_policy` ``). Every placeholder in template/cargo-generate.toml appears in exactly
   one row. The derived values `missing_docs`, `rust_version`, `msrv_job` and `template_version` may
@@ -223,9 +230,9 @@ Errors: no index; a malformed row; a placeholder without exactly one row; a ship
 (TOML, YAML, Rhai, shell, justfile, git files, `.editorconfig`, the git hook, AGENTS.md,
 CLAUDE.md, docs/dev/*.md, JSON, skills, Cargo.lock) with no ID and no Files listing; an ID
 referenced anywhere in the repository without a row; an unknown area code; two rows or two
-records for one ID; an empty cell; a link that misses its record; a record without a row or
-missing a field; a Files entry that does not exist; an ID outside an HTML comment in an
-instruction file. Warning: a row whose ID nothing outside the decision log references. The other
+records for one ID; an empty cell; a Decision, Why or Alternatives cell over its length; a link
+that misses its record; a record without a row or missing a field; a Files entry that does not
+exist; an ID outside an HTML comment in an instruction file. Warning: a row whose ID nothing outside the decision log references. The other
 half of D-DL-04 (AGENTS.md at most 120 lines and every named `just` recipe exists, in every
 combination) needs generated projects, so check_project.py runs it on every matrix row.
 

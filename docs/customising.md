@@ -37,9 +37,12 @@ A generated project keeps four things in agreement, and most edits touch more th
 | Permissions | `.claude/settings.json` | Which commands Claude Code may run without asking (D-CC-02) |
 
 Rules for every entry:
-- The edits change gate configuration. Claude Code asks before editing the justfile, clippy.toml,
-  rustfmt.toml, deny.toml, rust-toolchain.toml or anything under `.github/workflows/`, and
-  `.claude/` is a protected path: make these edits yourself or approve each one (D-CC-02).
+- The edits change gate configuration. Claude Code's file tools ask before editing the justfile,
+  clippy.toml, rustfmt.toml, deny.toml, rust-toolchain.toml or anything under
+  `.github/workflows/`: those are ask rules, which prompt even in auto mode. `.claude/` is only a
+  protected path: Manual mode prompts for each write there, but in auto mode, the default start,
+  the classifier may approve it without asking. Cargo.toml has no rule at all. Make these edits
+  yourself, or switch to Manual mode first (D-CC-02).
 - A lasting change gets an ADR in `docs/decisions/` (the next number after 0001) that supersedes
   the part of ADR 0001 it changes, and ADR 0001's Status line names it (D-DL-05, D-WF-04).
 - Every Bash permission rule has a PowerShell twin on the same line (D-CC-03). An entry that adds

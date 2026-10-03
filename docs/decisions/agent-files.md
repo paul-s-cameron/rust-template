@@ -115,7 +115,8 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   `CLAUDE.md` line is Claude getting something wrong twice [doc: [features overview](https://code.claude.com/docs/en/features-overview)].
   In a study of rule files and a developer survey, most surveyed developers said they change rules
   mainly to correct AI errors, and measured compliance rose from about 49% to about 72% after rule
-  updates ([Cai et al., arXiv 2606.12231](https://arxiv.org/abs/2606.12231) [preprint, 2026]); guidance refined against observed failures beat static guidance
+  updates ([Cai et al., arXiv 2606.12231](https://arxiv.org/abs/2606.12231) [preprint, 2026]);
+  guidance refined against observed failures beat static guidance
   ([Shepard and Albrecht, arXiv 2606.20512](https://arxiv.org/abs/2606.20512) [preprint, 2026]).
 - **Alternatives:** Pre-filling speculative rules, which cost tokens every turn with no evidence
   that they help. Agents adding rules on their own, which leaves the user no say.
