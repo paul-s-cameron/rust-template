@@ -226,12 +226,12 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
 - **Status:** accepted, template v0.1.0, 2026-10-03.
 
 ## D-AG-09 Personal setup stays out of the payload
-- **Decision:** Preferences that hold for every project on the developer's machine (research and a
-  plan before design work, never push or merge unasked, machine etiquette, editing reliability)
-  belong in a user-level `~/.claude/CLAUDE.md` of under 60 lines and a path-scoped
-  `~/.claude/rules/rust.md`, not in generated projects. Anything that varies per project, such as
-  commit cadence or branch model, never goes in the user file. The template repository carries the
-  proposed text; nothing installs it.
+- **Decision:** Preferences that hold in every project (research and a plan before design work,
+  evidence first, never push or merge unasked, editing discipline) belong in a user-level
+  `~/.claude/CLAUDE.md` of principles, not in generated projects. Machine facts, framework habits
+  and anything that varies per project, such as commit cadence or branch model, never go in the
+  user file: they belong in the repository they concern. The template repository carries the text;
+  nothing installs it.
 - **Default / option:** Not an option.
 - **Why:** The user file loads in every project, Java and Godot ones included, so it can hold
   nothing Rust-specific; and when a user rule and a project rule conflict, "Claude may follow
@@ -239,13 +239,16 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   live only in the project.
 - **Alternatives:** Copying personal rules into every generated `AGENTS.md` (duplicated, goes
   stale, makes the template personal). Commit cadence in the user file (conflicts with
-  `commit_policy`, D-WF-10).
-- **Implemented in:** docs/personal-setup.md in the template repository (never shipped): a proposed
-  27-line user file and a four-rule `rust.md`, each line traced to the auto-memory entries it
-  replaces; the template repository's `AGENTS.md` points to it.
-- **Enforced by:** Nothing; installing the files is the developer's decision.
-- **Revisit when:** The developer installs, edits or rejects the proposal.
-- **Status:** accepted, template v0.1.0, 2026-10-03; the proposal is not installed.
+  `commit_policy`, D-WF-10). A first draft of 27 lines plus a path-scoped `~/.claude/rules/rust.md`
+  that packed machine facts (shared GPU, line endings) and framework habits (Bevy launches,
+  rendering checks) into the user file; the developer rejected it as project detail in a global
+  file, and generated projects already carry the Rust rules in `AGENTS.md`.
+- **Implemented in:** docs/personal-setup.md in the template repository (never shipped): the
+  nine-line user file as installed, with what was left out and why; the template repository's
+  `AGENTS.md` points to it.
+- **Enforced by:** Nothing; installing the file is the developer's decision.
+- **Revisit when:** The developer edits the installed file, or a rule turns out to be project-specific.
+- **Status:** revised 2026-10-03, template v0.1.0: the principled version replaced the draft and the developer installed it.
 
 ## D-AG-10 Agent files speak of the user
 - **Decision:** Generated agent files and skills refer to "the user", never "me" or "I".

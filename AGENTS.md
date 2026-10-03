@@ -58,4 +58,4 @@ Run from the repository root, in PowerShell or Git Bash (the justfile calls Git 
 - docs/decisions/: one record per decision, by area.
 - docs/maintaining.md: matrix details, decision-log formats, release checklist, adherence protocol.
 - docs/adherence-log.md: results of the adherence protocol.
-- docs/personal-setup.md: the proposed user-level Claude Code instructions (not installed).
+- docs/personal-setup.md: the developer's user-level Claude Code principles and what stays out of them.

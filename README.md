@@ -474,12 +474,11 @@ that replay for the pairwise and four edge rows on every run (D-CG-18).
 
 ## Personal setup
 
-[docs/personal-setup.md](docs/personal-setup.md) proposes the user-level Claude Code instructions
-that D-AG-09 keeps out of generated projects: a 27-line `~/.claude/CLAUDE.md` (collaboration, git
-limits, the shared machine, editing reliability) and a four-rule `~/.claude/rules/rust.md` that
-loads only for Rust files. Each line names the auto-memory entries it would replace; commit cadence
-is left out because it differs per project (`commit_policy`). Nothing installs these files.
-Whether to install them, edited or not, is the developer's choice.
+[docs/personal-setup.md](docs/personal-setup.md) holds the user-level `~/.claude/CLAUDE.md` that
+D-AG-09 keeps out of generated projects: nine principles (plan and agree first, evidence first,
+git limits, editing discipline) that hold in any project. Machine facts, framework habits and
+commit cadence are left out: they belong in each repository (`commit_policy`). Nothing in the
+template installs the file; the developer installed it by hand.
 
 Other choices that are the developer's to make, none needed for the template to work:
 - creating the favorite in `~/.cargo/cargo-generate.toml` ([above](#preset-your-preferences-once));
@@ -594,7 +593,7 @@ Records: [docs/decisions/agent-files.md](docs/decisions/agent-files.md).
 | [D-AG-06](docs/decisions/agent-files.md#d-ag-06-two-pointer-docs-with-read-triggers) | Detail lives in two documents `AGENTS.md` names with read triggers: `docs/dev/workflow.md` before T2/T3, `docs/dev/rust-conventions.md` before a module folder, crate or dependency; no `.claude/rules/` | - | - | Always-loaded text with explicit triggers is the dependable channel; path-scoped rules are Claude-only and never load for a shell command such as `cargo add` | More pointer documents; `.claude/rules/rust.md`; everything inline (breaks D-AG-02) | `AGENTS.md`, `docs/dev/workflow.md`, `docs/dev/rust-conventions.md` | [memory][cc-memory], [Vercel][vercel] (single vendor) |
 | [D-AG-07](docs/decisions/agent-files.md#d-ag-07-crates-section-for-workspaces) | A workspace's `AGENTS.md` has a `## Crates` section, one line per crate with its job and invariants; no tree and no `ARCHITECTURE.md` at generation | - | - | Invariants cannot be derived from the code while a tree can, and repository overviews did not help agents | Architecture content in the instruction file; an `ARCHITECTURE.md` with nothing to describe yet | `AGENTS.md` | [matklad, ARCHITECTURE.md](https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html), [Gloaguen et al.][gloaguen] (preprint, 2026) |
 | [D-AG-08](docs/decisions/agent-files.md#d-ag-08-durable-rules-live-in-the-repository) | Rules, plans and decisions are committed to the repository; an agent's auto memory holds only machine-local notes | - | - | Auto memory stays on one machine, and in the developer's two most active projects memory notes contradicted each other and a memory rule went unfollowed | Rules in auto memory; plans where plan mode writes them | `AGENTS.md`, `CLAUDE.md` | [memory][cc-memory], own repositories |
-| [D-AG-09](docs/decisions/agent-files.md#d-ag-09-personal-setup-stays-out-of-the-payload) | Machine-wide preferences belong in a user-level `~/.claude/CLAUDE.md` and `~/.claude/rules/rust.md`, proposed here and installed only by the developer; per-project choices never go there | - | - | The user file loads in every project, Rust or not, and when a user rule and a project rule conflict Claude may follow either | Personal rules copied into every `AGENTS.md`; commit cadence in the user file | `/docs/personal-setup.md` | [memory][cc-memory] |
+| [D-AG-09](docs/decisions/agent-files.md#d-ag-09-personal-setup-stays-out-of-the-payload) | Preferences that hold in every project belong in a user-level `~/.claude/CLAUDE.md` of principles, kept here and installed only by the developer; machine facts and per-project choices never go there | - | - | The user file loads in every project, Rust or not, and when a user rule and a project rule conflict Claude may follow either | Personal rules copied into every `AGENTS.md`; commit cadence in the user file | `/docs/personal-setup.md` | [memory][cc-memory] |
 | [D-AG-10](docs/decisions/agent-files.md#d-ag-10-agent-files-speak-of-the-user) | Agent files and skills speak of "the user", never "me" or "I" | - | - | The template should work for any owner and stay shareable | Instructions in the developer's first person | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/*/SKILL.md` | judgement |
 | [D-AG-11](docs/decisions/agent-files.md#d-ag-11-no-ai-contribution-policy-by-default) | No AI contribution policy (`AI_POLICY.md`) is shipped; a public project adds one by hand | - | - | Such policies govern outside contributions to public projects, and generated projects start personal or private | An `AI_POLICY.md` in every project (noise for a one-person project) | `/docs/customising.md` | [ripgrep AI_POLICY.md](https://github.com/BurntSushi/ripgrep/blob/master/AI_POLICY.md), [wasmtime AGENTS.md](https://github.com/bytecodealliance/wasmtime/blob/main/AGENTS.md) |
 
