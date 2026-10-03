@@ -14,46 +14,46 @@ TODO(owner): one to three sentences on what this project is and who it is for.
 - While iterating: `just fmt`, `just lint`, `just test`, `just test-one <filter>`, `just doc`. `just doctor` prints the tool versions.
 - Narrow first: `cargo nextest run -p <crate> <filter>`; widen when a change crosses crates.
 - Run one cargo command at a time. Don't build `--release` or run `cargo clean` unless asked.
-- Redirect long output once to `target/<name>.log` and read that file instead of re-running the command.
+- Redirect long output once (`> target/<name>.log 2>&1`, after the first build has created target/) and read that file instead of re-running the command; in Windows PowerShell 5.1 the log starts with a `NativeCommandError` block that is not a failure, so judge by the exit code.
 {%- if layout == "workspace" %}
 - New crate: `cargo new crates/<name> --lib`, then confirm its Cargo.toml has `[lints] workspace = true`. Follow the existing crates' name casing.
 {%- endif %}
 
 ## How every task runs
-<!-- D-WF-01, D-WF-02, D-WF-03, D-WF-08, D-WF-09, D-WF-10, D-WF-11, D-WF-12, D-WF-13 -->
-Before any task that changes the repository, state its tier in one line, for example "T1: fix the off-by-one in `parse_header`". If two tiers fit, take the higher.
+<!-- D-WF-01, D-WF-02, D-WF-03, D-WF-08, D-WF-09, D-WF-10, D-WF-11, D-WF-12, D-WF-13, D-CG-14 -->
+Before any task that changes the repository, state its tier in one line, for example "T1: fix the off-by-one in `parse_header`". Any T3 signal makes it T3; otherwise take T0 if all its signals fit, else T1 if all its signals fit, else T2. When unsure between two tiers, take the higher.
 
 | Tier | Signals | Steps |
 |---|---|---|
 | T0 trivial | one file, no behaviour change, the diff fits in one sentence | 2, 6, 8, 10, 11 |
-| T1 small | about 3 files or fewer, approach obvious, no new dependency or `pub` API | 1-3, 5-8, 10, 11 |
-| T2 feature | several files, real design choices, a new dependency or `pub` API, or a bug of unclear cause | all |
-| T3 architecture | crate layout, data formats, breaking API, cross-cutting refactor | all; step 3 adds options and an ADR |
+| T1 small | about 3 files or fewer, approach obvious, no new dependency or {% if kind == "lib" %}`pub`{% else %}public{% endif %} API | 1-3, 5-8, 10, 11 |
+| T2 feature | several files, real design choices, a new dependency or {% if kind == "lib" %}`pub`{% else %}public{% endif %} API, or a bug of unclear cause | all |
+| T3 architecture | crate layout, a data format other programs read or a breaking change to a saved or shared format, breaking API, cross-cutting refactor | all; step 3 adds options and an ADR |
 
 1. Intake: restate the goal and your assumptions. Ask (at most three questions, batched) only when readings lead to materially different work, an action is irreversible, or a recorded decision would change; otherwise state the assumption and proceed.
-2. Orient: run `git status` and leave changes that aren't yours alone; read the code you will touch and the ADRs for its area; note which checks already fail.
+2. Orient: run `git status`; if it fails, says there are no commits yet or shows the whole project untracked, stop and ask the user to make the first commit (README.md, First commit) before you branch, edit or commit. Leave changes that aren't yours alone.{% if branch_model == "dev" %} Before editing anything, be on `dev` (create it from the default branch if it doesn't exist); if uncommitted changes block the switch or aren't yours, stop and ask, and never stash or discard them.{% endif %} Read the code you will touch and the ADRs for its area. For T1-T3, note which checks already fail by running each recipe of `just verify` on its own (`just fmt-check`, `lint`, `test`, `doc`, `deny`; `just verify` stops at the first failure); T0 reads the file and records no baseline.
 3. Plan: T1, 3-6 lines in chat. T2/T3, a plan file `docs/plans/YYYY-MM-DD-<slug>.md` (template in docs/dev/workflow.md), then stop until the user approves it. T3 first offers 2-3 options and records the user's choice in an ADR.
-4. Prepare: {% if branch_model == "feature" %}create a `feat/<slug>` branch from the current branch.{% elsif branch_model == "dev" %}switch to the `dev` branch, creating it from the default branch if it doesn't exist.{% elsif branch_model == "trunk" %}stay on the default branch; make other branches only when the user asks.{% endif %}
+4. Prepare: {% if branch_model == "feature" %}create a `feat/<slug>` branch from the current branch.{% elsif branch_model == "dev" %}switch to the `dev` branch, creating it from the default branch if it doesn't exist.{% elsif branch_model == "trunk" %}stay on the default branch; make other branches only when the user asks.{% endif %} Record the base commit (`git rev-parse HEAD` before the first change) in the plan.
 5. Red: for new behaviour or a bug fix, first write a test and see it fail for the expected reason. Skip this for docs, config and pure refactors.
 6. Green: make the smallest change that passes.
-7. Tidy: refactor only code you touched; structural changes (moves, renames, extractions) get their own commit.
-8. Verify: run `just verify` (T0: the narrowest check that covers the change) and read the output; a failure that step 2 didn't record is yours. Sum up the result in one `Verified:` line.
-9. Review (T2/T3): a reviewer that didn't write the code checks the diff against the plan; fix Critical and Important findings, list Minor ones for the user.
-10. Commit: {% if commit_policy == "ask" %}when a unit is finished and verified, propose the commit message and wait for the user's go-ahead.{% elsif commit_policy == "per-feature" %}commit each finished, verified unit (one logical change, `just verify` green) without asking.{% elsif commit_policy == "never" %}don't commit; leave the changes in the working tree and suggest a commit message in the report.{% endif %}{% if commit_policy != "never" %}{% if branch_model == "feature" %} On the default branch, make a short-lived branch before the first commit.{% elsif branch_model == "dev" %} Commit only on `dev`, never on the default branch; the user merges `dev` into it.{% elsif branch_model == "trunk" %} Commit directly on the default branch.{% endif %}{% endif %}
+7. Tidy: refactor only code you touched; structural changes (moves, renames, extractions) {% if commit_policy == "never" %}are listed apart from behaviour changes in the report, each with its own suggested message{% else %}get their own commit{% endif %}.
+8. Verify: run `just verify` (a T0 that changes only docs or comments may run the narrowest check that covers it) and read the output. A failure step 2 didn't record is yours; in a check step 2 didn't run, it is yours only if your diff can cause it, otherwise report it as pre-existing instead of fixing it. Sum up the result in one `Verified:` line.
+9. Review (T2/T3): a reviewer that didn't write the code checks the diff from the plan's base commit against the plan; fix Critical and Important findings, list Minor ones for the user.
+10. Commit: {% if commit_policy == "ask" %}when a unit is finished and verified, propose the commit message and wait for the user's go-ahead.{% elsif commit_policy == "per-feature" %}commit each finished, verified unit (one logical change, step 8 green) without asking.{% elsif commit_policy == "never" %}don't commit; leave the changes in the working tree and suggest a commit message in the report.{% endif %}{% if commit_policy != "never" %}{% if branch_model == "feature" %} On the default branch, make a short-lived branch before the first commit, named `feat/<slug>` as in step 4.{% elsif branch_model == "dev" %} Commit only on `dev`, never on the default branch; the user merges `dev` into it.{% elsif branch_model == "trunk" %} Commit directly on the default branch.{% endif %}{% endif %}
     {% if commit_style == "plain" %}Message: an imperative summary of at most 72 characters with an optional `area:` prefix, a body that says why, then the `Verified:` line{% elsif commit_style == "conventional" %}Message: Conventional Commits (`type(scope): summary`), a body that says why, then the `Verified:` line{% endif %} (docs/dev/workflow.md §6). Never push, merge or open a PR unless asked.
 11. Report and record: outcome first; what you ran with its result, and what you didn't run; deviations from the plan; follow-ups. Update the plan's Progress section, and CHANGELOG `[Unreleased]` for user-visible changes.
 
-Stop, say why and re-tier when more files are involved than expected, a new dependency or `pub` item appears, the same fix fails twice, or the tests contradict the request.
+Stop, say why and re-tier when more files are involved than expected, a new dependency{% if kind == "lib" %} or `pub` item{% endif %} appears, the same fix fails twice, or the tests contradict the request.
 
 ## Done means
 <!-- D-WF-05, D-WF-06, D-TL-15 -->
-- `just verify` passes (T0: the narrowest check that covers the change), and `Cargo.lock` changes made by cargo are part of the change{% if ci != "none" %} (CI builds with `--locked`){% endif %}.
+- `just verify` passes (a T0 that changes only docs or comments: the narrowest check that covers it), and `Cargo.lock` changes made by cargo are part of the change{% if ci != "none" %} (CI builds with `--locked`){% endif %}.
 - New behaviour and every fixed bug have a test; no test was weakened, ignored or deleted.
 - The diff holds only the task: no debris, no new `#[allow]`; each new `#[expect]` is named in the report.
 {%- if kind == "app" %}
-- After changes to wiring or startup, the real binary had a bounded smoke run (ask first if it opens a window or uses the GPU); green checks don't prove it starts.
+- After changes to wiring or startup, the real binary had a bounded smoke run once the user agreed to it, or the report says it was not run; green checks don't prove it starts.
 {%- elsif kind == "bevy" %}
-- After changes to plugins, wiring or startup, the app had a bounded smoke run once the user agreed to it; green checks don't prove it starts.
+- After changes to plugins, wiring or startup, the app had a bounded smoke run once the user agreed to it, or the report says it was not run; green checks don't prove it starts.
 {%- endif %}
 - Feature combinations that `just verify` doesn't build (justfile `lint_features`, `test_features`) are listed under Known-broken, never reported as checked.
 - The report says exactly what was and wasn't run.
@@ -64,7 +64,7 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - Never edit lint, format, deny, toolchain or CI config to get a check passing. A needed suppression is `#[expect(lint, reason = "...")]` at the narrowest scope, named in the report.
 - Stay in scope: do what was asked and report other problems instead of fixing them; no drive-by refactors or reformatting.
 - Build the simplest thing that works: no traits, generics or layers with a single user, no unrequested options, no handling for cases that cannot happen. Validate input at boundaries.
-- Two strikes: when a problem survives two fix attempts, stop patching, return to the last good state, find the root cause and bring the user options.
+- Two strikes: when a problem survives two fix attempts, stop patching, undo your own edits back to the last state that passed its checks (never discard changes you didn't make), find the root cause and bring the user options.
 - Read before claiming: open the code, and for a crate the docs of the version in Cargo.lock, before saying how it works.
 - Edit with small, exact edits on freshly read text, never through the shell (sed, scripts, heredocs, redirection). Write a whole file only when it is new or you said so first.
 - Follow recorded decisions (docs/decisions/, this file). Disagree once, with reasons; then follow them or propose a superseding ADR.
@@ -81,7 +81,7 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - Module files: a module with children is `foo/mod.rs`, a leaf is `foo.rs` (clippy `self_named_module_files`). To give a leaf children, create `foo/` and `git mv foo.rs foo/mod.rs` (rust-analyzer assist `move_to_mod_rs`).
 {%- endif %}
 - Modules: one concept each, named for the domain, never `utils`, `helpers`, `common`, `misc`, `types` or `manager`. Past about 500 lines look for a seam; past about 1000, split the file or justify it in its `//!` docs. Read docs/dev/rust-conventions.md before adding a module folder, crate or dependency.
-- Visibility: private or `pub(crate)` by default. New `pub` items, re-exports and crates are API decisions (T2 or higher).
+- Visibility: private or `pub(crate)` by default. {% if kind == "lib" %}New `pub` items, re-exports and crates are API decisions (T2 or higher).{% else %}The library's `pub` items exist for `main.rs` and tests/it, so they are internal: they don't raise the tier or count as public API. Public API here is what users see: arguments, output, file and save formats. New crates are T3.{% endif %}
 {%- if kind != "lib" %}
 - `main.rs` stays thin: it calls the library by crate name and never declares `mod`.
 {%- endif %}
@@ -105,7 +105,7 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 
 ## Boundaries
 <!-- D-CC-02, D-WF-17 -->
-- Ask first: adding, removing or upgrading dependencies; changing public API, MSRV or edition; editing CI, lint, format, deny or toolchain config or the justfile; deleting files you didn't create; running the app; pushing.
+- Ask first: adding, removing or upgrading dependencies; changing public API, MSRV or edition; editing CI, lint, format, deny or toolchain config or the justfile; deleting files you didn't create; git commands that discard uncommitted work (`git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean`); {% if kind != "lib" %}running the program (`cargo run`{% if kind == "bevy" %}, `just dev`{% endif %} or the built binary); {% endif %}pushing.
 - Never: hand-edit generated files (`Cargo.lock`, `@generated` files, snapshots), regenerate and review them instead; read, print or commit secrets; force-push or rewrite pushed history; skip git hooks.
 
 ## Where to look

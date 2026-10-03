@@ -27,7 +27,7 @@ the template's preset for the kind.
 | branch_model | `{{branch_model}}` | feature, dev, trunk | D-WF-12 |
 | ci | `{{ci}}` | linux, linux+windows, none | D-TL-24, D-TL-25 |
 | stop_hook | `{{stop_hook}}` | off, fmt, check | D-CC-08 |
-| rust_toolchain | `{{rust_toolchain}}` | an exact version, stable, beta, nightly or nightly-YYYY-MM-DD | D-TL-01 |
+| rust_toolchain | `{{rust_toolchain}}` | an exact version (1.85 or later; for bevy, the Bevy release's rust-version or later), stable, beta, nightly or nightly-YYYY-MM-DD | D-TL-01 |
 | rust_version (derived) | `{{rust_version}}` | 1.85 for lib, else the toolchain's major.minor (for a channel name, the oldest Rust that builds the kind) | D-TL-02 |
 | missing_docs (derived) | `{{missing_docs}}` | warn for lib, else allow | D-TL-05 |
 | msrv_job (derived) | `{{msrv_job}}` | on for lib, else off | D-TL-02 |
@@ -38,7 +38,9 @@ options: the agent files and the tiered workflow (D-AG-*, D-WF-*), the Claude Co
 skills (D-CC-*), lints, toolchain, `just verify` and CI (D-TL-*), and the module and crate rules
 (D-MO-*). Each ID has a detail record in the rust-template repository, in
 `docs/decisions/<area>.md` (AG agent-files, CC claude-config, WF workflow, TL tooling, MO modules,
-CG cargo-generate, DL docs), anchored by ID; the README there indexes them all.
+CG cargo-generate, DL docs), anchored by ID; the README there indexes them all. Until the template
+is hosted, read them in a local checkout of it, such as the one the cargo-generate favorite `rust`
+in `~/.cargo/cargo-generate.toml` points to.
 
 ## Consequences
 - Changing a baseline decision takes a new ADR that supersedes that part of this one, for example
@@ -46,11 +48,12 @@ CG cargo-generate, DL docs), anchored by ID; the README there indexes them all.
   this record's Status line.
 - Confirmation: `just verify`{% if ci != "none" %}, locally and in CI,{% endif %} checks the mechanical
   parts (format, lints, tests, docs, licences). The permission rules in `.claude/settings.json` back
-  the commit policy and the ask-first list for Claude Code.
+  the commit policy and most of the ask-first list for Claude Code; edits of Cargo.toml (its
+  dependency and lint tables) have no rule.
 - Updating to a newer template is manual (D-CG-19): save the block below as `values.toml`, generate
   into a temporary directory with
   `cargo generate rust --name {{project-name}} --values-file values.toml --destination <temp dir>`
-  (`rust` is the template's favorite name; without the favorite, use
+  (`rust` is the template's favorite name, D-CG-02; without the favorite, use
   `--path <template checkout>/template`), then diff that tree against this repository and merge by
   hand. Options added by the newer template are prompted for.
 

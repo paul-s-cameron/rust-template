@@ -10,7 +10,7 @@ breaks generation inside the repository and leaks RUSTUP_TOOLCHAIN into the matr
 
 ## Commands
 Run from the repository root, in PowerShell or Git Bash (the justfile calls Git Bash itself).
-- `just matrix`: generate every matrix row and run the static checks (under a minute).
+- `just matrix`: generate every matrix row and run the static checks (about a minute).
 - `just matrix-full`: also build, lint, test and probe the generated projects (several minutes, all
   cores). The gate for any change under `template/`, `scripts/` or `test-matrix.sh`.
 - `just check-decisions`: the decision index, records and IDs agree with the template.

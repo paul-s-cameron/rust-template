@@ -1,6 +1,7 @@
 # cargo-deny policy. `just deny` checks bans, licences and sources as part of `just verify`;
-# `just audit` checks advisories separately (D-TL-18). Both call plain `cargo deny check <checks>`,
-# which works on cargo-deny 0.19 and 0.20; options live here, not on the command line.
+# `just audit` checks advisories separately (D-TL-18). Policy options live here; the recipes pass
+# only output flags that cargo-deny 0.19 and 0.20 share (`just deny` adds
+# `--hide-inclusion-graph`, for which there is no config key).
 
 [graph]
 # D-TL-18: check every feature, so an optional dependency cannot slip past the policy.

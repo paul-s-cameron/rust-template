@@ -1,6 +1,7 @@
 # {{project-name}}
 
-<!-- D-DL-05: what the project is, how to start, and where the conventions live. Keep it short. -->
+<!-- D-DL-05, D-CC-05: what the project is, how to start, and where the conventions live. Keep it
+short. -->
 
 TODO: one paragraph on what this project is, who it is for, and its current state.
 
@@ -12,13 +13,20 @@ On Windows you also need [Git for Windows](https://gitforwindows.org/): it runs 
 Claude Code's Bash tool needs it.
 
 ```sh
-cargo install --locked just cargo-nextest cargo-deny   # once per machine
+# the tool versions this project was set up with:
+cargo install --locked just@1.58.0 cargo-nextest@0.9.137 cargo-deny@0.19.8
 just setup    # install the Rust toolchain pinned in rust-toolchain.toml
 just doctor   # print the version of every tool the checks need
 just verify   # the definition of done: format, lints, tests, docs, dependency policy
 ```
 
-`just` on its own lists every recipe.{% if ci != "none" %} CI runs `just verify` on every push.{% endif %}
+`just` on its own lists every recipe.{% if ci != "none" %} CI runs `just verify` on every push, and
+pins the same tool versions in .github/workflows/ci.yml; change them in both places together.{% endif %}
+{%- if kind != "lib" %}
+
+In Claude Code, run `/run-skill-generator` once; the `verify` skill then follows the recipe it
+records under `.claude/skills/run-<name>/` to check the running program.
+{%- endif %}
 {%- if kind == "bevy" %}
 
 `just dev` runs the game with Bevy linked dynamically and its dev tools on, for fast rebuilds.
@@ -29,14 +37,26 @@ path passes about 160 characters.
 
 ### First commit
 
-cargo-generate created the git repository but made no commit.
+{% if is_init -%}
+`--init` generated into this directory without creating a git repository. Unless this directory
+is already a repository's root, run `git init` first: without a repository, `git add` fails and
+the optional Stop hook's checks do not run.
+{%- else -%}
+cargo-generate created a git repository here, with no commit. There are three exceptions: you
+passed `--vcs none`; you generated inside another git repository (cargo-generate then prints
+"Initializing a fresh Git repository" but reuses the outer one); or the project joined a Cargo
+workspace. In those cases `git add` stages into the outer repository, if there is one, so run
+`git init` here first if this project should have its own repository;
+`git rev-parse --show-toplevel` shows which repository git will use.
+{%- endif %}
 {%- if kind == "bevy" %}
 The first build writes Cargo.lock, which belongs in the first commit{% if ci != "none" %} (CI builds with
 `--locked`){% endif %}, so run `just verify` before you add the files.
 {%- endif %}
 
 ```sh
-just verify
+{% if is_init %}git init   # skip if this directory is already a repository's root
+{% endif %}just verify
 git add -A
 git add --chmod=+x .githooks/pre-commit
 git commit -m "Initial commit from rust-template v{{template_version}}"

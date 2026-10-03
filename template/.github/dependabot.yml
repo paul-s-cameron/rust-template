@@ -25,7 +25,9 @@ updates:
         patterns: ["*"]
 
   # D-TL-01: bumps the channel in rust-toolchain.toml. Review the Clippy changelog with it: new
-  # lints arrive with the bump.
+  # lints arrive with the bump. D-TL-02: Dependabot changes only rust-toolchain.toml. In an app or
+  # game, whose Cargo.toml says rust-version is the pin's major.minor, raise it in this pull
+  # request; a library keeps its rust-version (its MSRV).
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:

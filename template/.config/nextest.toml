@@ -5,3 +5,6 @@
 fail-fast = false
 # Show each failure as it happens and again at the end of the log, where it is easy to find.
 failure-output = "immediate-final"
+# D-TL-16, D-TL-24: a test still running after 5 minutes is killed and reported, so a hung test
+# fails fast instead of holding the runner. Doctests and builds rely on the job's timeout-minutes.
+slow-timeout = { period = "60s", terminate-after = 5 }

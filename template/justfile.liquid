@@ -8,8 +8,12 @@
 set shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 # D-TL-12: rustdoc warnings (broken intra-doc links, bad code blocks) fail `just doc`. Only rustdoc
-# reads this variable, so it costs no rebuilds. Replace it with
-# `export CARGO_BUILD_WARNINGS := "deny"` once every toolchain in use is 1.97 or later.
+# reads this variable, so it costs no rebuilds, and it still covers `just doc` on a Cargo before
+# 1.97. The gate recipes (lint, test, doc) also set CARGO_BUILD_WARNINGS=deny through just's [env]
+# attribute (just 1.47 or later), as CI does: `-D warnings` cannot deny unknown, renamed or removed
+# lint names in the [lints] tables (unknown_lints and renamed_and_removed_lints ignore it), while
+# build.warnings does, and it also denies warnings in the nextest and doctest builds. Cargo before
+# 1.97 ignores the setting. test-one{% if kind == "bevy" %} and dev stay{% else %} stays{% endif %} exploratory, so a red test with an unused stub still runs.
 export RUSTDOCFLAGS := "-D warnings"
 
 # D-TL-15: Cargo.lock is committed, but only CI refuses to change it (GitHub Actions sets CI).
@@ -54,6 +58,7 @@ fmt-check:
 
 # D-TL-04, D-TL-12: lints warn in Cargo.toml and are denied here, at the gate.
 # Clippy on every target; warnings are errors
+[env("CARGO_BUILD_WARNINGS", "deny")]
 lint:
 {%- if kind == "bevy" %}
     cargo clippy --workspace --all-targets {% raw %}{{lint_features}} {{locked}} {{cargo_profile}}{% endraw %} -- -D warnings
@@ -61,8 +66,10 @@ lint:
     cargo clippy --workspace --all-targets {% raw %}{{lint_features}} {{locked}}{% endraw %} -- -D warnings
 {%- endif %}
 
-# D-TL-16: nextest does not run doctests, so `cargo test --doc` runs them.
+# D-TL-16: nextest does not run doctests, so `cargo test --doc` runs them. D-TL-12: warnings
+# in these builds fail the gate too.
 # Unit, integration and doc tests
+[env("CARGO_BUILD_WARNINGS", "deny")]
 test:
 {%- if kind == "bevy" %}
     cargo nextest run --workspace {% raw %}{{test_features}} {{locked}} {{nextest_profile}}{% endraw %}
@@ -81,6 +88,7 @@ test-one filter:
 {%- endif %}
 
 # Build the docs; rustdoc warnings are errors
+[env("CARGO_BUILD_WARNINGS", "deny")]
 doc:
 {%- if kind == "bevy" %}
     cargo doc --workspace --no-deps {% raw %}{{lint_features}} {{locked}} {{cargo_profile}}{% endraw %}
@@ -89,11 +97,13 @@ doc:
 {%- endif %}
 
 # D-TL-18: advisories are left to `just audit`, so a new advisory never blocks unrelated work.
+# Duplicate-version warnings print without their inclusion graphs (Bevy's tree has about 30, about
+# 11k lines with graphs); `cargo tree -i <crate>` shows who pulls a crate in.
 # Check licences, bans and sources (cargo-deny)
 deny:
-    cargo deny check bans licenses sources
+    cargo deny check --hide-inclusion-graph bans licenses sources
 
-# D-TL-18: {% if ci != "none" %}CI runs this weekly and on every push, without blocking.{% else %}run it now and then; new advisories appear without any change here.{% endif %}
+# D-TL-18: {% if ci != "none" %}CI runs this on every push and pull request without blocking, and weekly, where a new advisory fails the run.{% else %}run it now and then; new advisories appear without any change here.{% endif %}
 # Check dependencies against the RustSec advisories (cargo-deny)
 audit:
     cargo deny check advisories

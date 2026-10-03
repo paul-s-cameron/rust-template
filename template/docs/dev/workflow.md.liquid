@@ -1,27 +1,40 @@
 # Development workflow
-<!-- The detail behind "How every task runs" in AGENTS.md, rendered for the branch_model and
-commit_style options. Decision records: rust-template D-WF-01..17. -->
+<!-- The detail behind "How every task runs" in AGENTS.md (D-AG-06), rendered for the kind,
+branch_model, commit_policy, commit_style and ci options. Decision records: rust-template D-WF-01,
+D-WF-02, D-WF-03, D-WF-04, D-WF-05, D-WF-06, D-WF-07, D-WF-08, D-WF-09, D-WF-10, D-WF-11, D-WF-12,
+D-WF-13, D-WF-14, D-WF-15, D-WF-17, D-CG-14. -->
 
 AGENTS.md is binding; this file explains each step and holds the templates. Read it before any
 T2/T3 task. It applies to people and agents alike.
 
 ## 1. Tiers
-<!-- D-WF-01, D-WF-02, D-WF-12 -->
+<!-- D-WF-01, D-WF-02, D-WF-12, D-MO-07 -->
 
-Pick the lowest tier whose signals all fit. Between two tiers, take the higher.
+Size the task by the signals in AGENTS.md: any T3 signal makes it T3; otherwise take T0 if all its
+signals fit, else T1 if all its signals fit, else T2. When unsure between two tiers, take the
+higher.
 
 | Tier | Typical Rust work | Plan | Review | Records |
 |---|---|---|---|---|
-| T0 trivial | typo, comment, rename a local, add a log line | none | none | the commit |
-| T1 small | a clear bug in one function, a missing test, a small private helper | 3-6 lines in chat: files, change, test, check | optional | the commit |
-| T2 feature | a new module or capability, new `pub` API, a new dependency, a bug whose cause is unknown | plan file, approved | fresh-context review | plan, CHANGELOG; an ADR if a decision outlives the feature |
-| T3 architecture | crate split or merge, data or file formats, concurrency or ECS model, breaking API, cross-cutting refactor | options, then an ADR, then T2-sized plan files | per plan | ADR, plans, CHANGELOG |
+| T0 trivial | typo, comment, rename a local, add a log line | none | none | {% if commit_policy == "never" %}the report{% else %}the commit{% endif %} |
+| T1 small | a clear bug in one function, a missing test, a small private helper | 3-6 lines in chat: files, change, test, check | optional | {% if commit_policy == "never" %}the report{% else %}the commit{% endif %} |
+| T2 feature | a new module or capability, new {% if kind == "lib" %}`pub`{% else %}public{% endif %} API, a new dependency, a new config, cache or save format that only this program reads, a bug whose cause is unknown | plan file, approved | fresh-context review | plan, CHANGELOG; an ADR if a decision outlives the feature |
+| T3 architecture | crate split or merge, a data format other programs read or a breaking change to a saved or shared format, concurrency or ECS model, breaking API, cross-cutting refactor | options, then an ADR, then T2-sized plan files | per plan | ADR, plans, CHANGELOG |
+
+A format is T3 when changing it later breaks something the project does not control (other
+programs, files users already saved); a new format only this program reads is T2, with an ADR
+(section 4) if it outlives the feature.
+{%- if kind != "lib" %}
+The library's `pub` items serve `main.rs` and tests/it, so they are internal: public API is what
+users see (arguments, output, file and save formats).
+{%- endif %}
 
 {% if branch_model == "feature" -%}
 **Branches** (branch model `feature`). T2/T3 work goes on a new `feat/<slug>` branch, made from the
 branch you are on when the task starts unless the user names another base (the default branch can
 lag behind unpushed work); say which base you used. T0/T1 may stay on the current branch, except
-the default branch: there, make a short-lived branch first (Claude Code's built-in git rules agree).
+the default branch: there, make a short-lived `feat/<slug>` branch first (Claude Code's built-in git
+rules agree).
 Merge only when asked.
 {%- elsif branch_model == "dev" -%}
 **Branches** (branch model `dev`). All work happens on the standing `dev` branch; create it from the
@@ -33,12 +46,12 @@ branches only when the user asks. Keep every commit green: no branch absorbs a b
 {%- endif %}
 
 **Escalate** (stop, tell the user, re-tier) when more files are involved than expected, a new
-dependency, `pub` item or crate appears, the same fix has failed twice, a test contradicts the
+dependency{% if kind == "lib" %}, `pub` item{% endif %} or crate appears, the same fix has failed twice, a test contradicts the
 request, or the bug turns out to be a design problem. **De-escalate** out loud too when the work
 proves smaller than expected.
 
 ## 2. Steps
-<!-- D-WF-02, D-WF-03, D-WF-05, D-WF-08, D-WF-09, D-WF-13 -->
+<!-- D-WF-02, D-WF-03, D-WF-05, D-WF-08, D-WF-09, D-WF-12, D-WF-13, D-CG-14 -->
 
 Each step ends with its exit condition: what must be true before moving on.
 
@@ -46,20 +59,36 @@ Each step ends with its exit condition: what must be true before moving on.
    readings lead to materially different work, an action is irreversible, or a recorded decision
    would change. Ask at most three questions in one message, most important first; otherwise
    proceed and record the assumption. *Exit:* tier and assumptions stated.
-2. **Orient.** Run `git status`: uncommitted changes you didn't make are the user's, so leave them
-   alone and never commit them. Read the code you will change, its callers and tests, and the ADRs
-   for the area. Record a baseline of failing checks: for T1 the narrowest check covering the
-   area, for T2/T3 `just verify`. Use a subagent only for wide searches. *Exit:* the files to touch
+2. **Orient.** Run `git status`. If it fails (no repository), says there are no commits yet (a
+   project fresh from cargo-generate) or shows the whole project untracked (one generated inside
+   another repository), stop and ask the user to make the first commit as README.md's First commit
+   section shows. Until then every file is untracked, so there is no base commit to branch from,
+   diff against or review, and creating a branch only renames the unborn default branch.
+   Otherwise, uncommitted changes you didn't make are the user's: leave them alone and never commit
+   them.
+{%- if branch_model == "dev" %}
+   Before editing anything, be on `dev` (create it from the default branch if it doesn't exist), so
+   the baseline below is recorded there; if uncommitted changes block the switch or aren't yours,
+   stop and ask, and never stash or discard them.
+{%- endif %}
+   Read the code you will change, its callers and tests, and the ADRs for the area. For T1-T3,
+   record a baseline of failing checks by running each recipe of `just verify` on its own
+   (`just fmt-check`, `just lint`, `just test`, `just doc`, `just deny`): `just verify` stops at
+   the first failing recipe and leaves the rest unknown, and the full gate runs at step 8 anyway,
+   so this first build also warms its cache. T0: read the file you change; no baseline. Use a
+   subagent only for wide searches. *Exit:* the repository has a first commit, the files to touch
    are known, the baseline is recorded, nothing is edited yet.
 3. **Plan.** T1: in chat. T2: a plan file (section 3), then stop for approval. T3: 2-3 options with
    their trade-offs, the user's choice, an ADR (section 4), then T2-sized plan files. A plan records
-   decisions, not code. *Exit:* the user approved.
+   decisions, not code. *Exit:* T1: the plan is stated in chat; T2/T3: the user approved the plan.
 4. **Prepare.** Be on
 {%- if branch_model == "feature" %} a new `feat/<slug>` branch (section 1)
 {%- elsif branch_model == "dev" %} the `dev` branch (section 1)
 {%- elsif branch_model == "trunk" %} the default branch
 {%- endif %} with a clean tree, or with the
-   user's changes acknowledged. *Exit:* on the right branch with a known baseline.
+   user's changes acknowledged. Record the base commit, `git rev-parse HEAD` before the first
+   change, in the plan's Base field. *Exit:* on the right branch with a known baseline and base
+   commit.
 5. **Red.** For new behaviour or a bug fix, write the test first and run it: it must fail, and for
    the reason you expect. Unit tests go in the file's `#[cfg(test)] mod tests`; tests of the public
    API go in `tests/it/`. For a bug, the acceptance criteria are the current behaviour, the expected
@@ -76,28 +105,50 @@ Each step ends with its exit condition: what must be true before moving on.
    user's consent (docs/dev/rust-conventions.md). *Exit:* the target tests pass and the build has no
    warnings.
 7. **Tidy.** Refactor only the code you touched, with tests green after each change. Structural
-   changes (moves, renames, extractions) go in a separate commit from behaviour changes.
+   changes (moves, renames, extractions)
+{%- if commit_policy == "never" %} are listed apart from behaviour changes in the report, each
+   with its own suggested commit message.
+{%- else %} go in a separate commit from behaviour changes.
+{%- endif %}
    *Exit:* still green.
-8. **Verify.** Run `just verify` (in Claude Code, the `verify` skill) and read the whole output; a
-   failure the step-2 baseline didn't have is yours. Self-review `git diff` against section 5. Sum
-   up the result in one line for the report and the commit message, for example
-   `Verified: just verify green (fmt, clippy, 142 tests, doc, deny); smoke run not done`. T0 may use
-   the narrowest check that covers the change{% if ci != "none" %}; CI runs the rest{% endif %}.
+8. **Verify.** Run `just verify` (in Claude Code, the `verify` skill) and read the whole output. A
+   failure the step-2 baseline didn't record is yours. A failure in a check the baseline did not
+   run (T0 records none) is unknown: if your diff cannot cause it (for example a `deny` failure
+   with no change to Cargo.toml or Cargo.lock, or a `doc` error in a file you didn't touch), report
+   it as pre-existing and unverified instead of fixing it. When `just verify` stops at a failure
+   the baseline recorded, run the recipes after it on their own. Self-review `git diff` against
+   section 5. Sum up the result in one line for the report and the commit message, for example:
+   `Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny); smoke run not done`.
+   A T0 change to docs or comments only may use the narrowest check that covers it
+   {%- if ci != "none" %}; CI runs the rest{% endif %}.
    *Exit:* green, and the checklist clean or its exceptions listed for the report.
 9. **Review (T2/T3).** A reviewer that did not write the code (a fresh agent context or a person)
-   gets the plan path, the base commit and the diff, not the conversation. It reports every finding
-   with a severity: Critical (wrong or unsafe), Important (misses a requirement or the plan), Minor
-   (style, nice to have). Fix Critical and Important findings; list Minor ones for the user instead
-   of chasing them, because a reviewer always finds something and chasing everything produces
-   over-engineering. *Exit:* no open Critical or Important finding.
+   gets the plan path, the Base commit from the plan, `git diff <base>` (committed and uncommitted
+   changes) and the new files that `git status` lists as untracked, not the conversation. It
+   reports every finding with a severity: Critical (wrong or unsafe), Important (misses a
+   requirement or the plan), Minor (style, nice to have). Fix Critical and Important findings; list
+   Minor ones for the user instead of chasing them, because a reviewer always finds something and
+   chasing everything produces over-engineering. *Exit:* no open Critical or Important finding.
+{%- if commit_policy == "never" %}
+10. **Commit.** Nothing is committed (commit policy `never`): leave the changes in the working tree,
+    without the user's uncommitted work mixed into what you report, and suggest one message per
+    logical change in the report, structural changes apart (format in section 6). Never rewrite
+    pushed history.
+{%- else %}
 10. **Commit.** As the commit policy in AGENTS.md step 10 says, on the branch that section 1 names
-    for every tier. One logical change per commit, all checks green, no unrelated changes and none
-    of the user's uncommitted work. Message format in section 6. Never rewrite pushed history.
+    for every tier. One logical change per commit, step 8 green, no unrelated changes and none of
+    the user's uncommitted work. Message format in section 6. Never rewrite pushed history.
+{%- endif %}
 11. **Report and record.** Lead with the outcome. Then: what was verified (command and result) and
     what was not; deviations from the plan and why; follow-ups and problems noticed out of scope.
     Update the plan's Progress and Status, CHANGELOG `## [Unreleased]` for user-visible changes, and
     the status of any ADR. If a mistake recurred or something behaved surprisingly, propose a
     one-line Gotcha for AGENTS.md.
+
+A plan with several steps runs steps 5-8 and 10 once per plan step (step 10 as the commit policy
+says), and updates Progress after each. Step 9 runs once, on the whole plan, after the last plan
+step's step 8 and before its step 10; a fix to a step that is already committed is a new commit.
+Step 11 runs once at the end.
 
 ## 3. Plan file
 <!-- D-WF-03, D-CC-10 -->
@@ -110,7 +161,7 @@ transcribing code.
 ```markdown
 # <Title>
 Status: draft | approved | in progress | done | abandoned
-Tier: T2 | T3        ADR: <link or none>        Branch: <branch>
+Tier: T2 | T3        ADR: <link or none>        Branch: <branch>        Base: <commit>
 
 ## Goal
 One or two sentences: what changes for the user.
@@ -123,23 +174,31 @@ What this deliberately does not do.
 
 ## Decisions
 - Each design choice and its reason; each rejected alternative in one line.
-- Module and crate placement, new `pub` items, new dependencies (with the vetting result).
+- Module and crate placement, new `pub` items, new dependencies (with the pre-add vetting from
+  docs/dev/rust-conventions.md; the post-add `cargo tree`, `just deny` and `just audit` results go
+  in Progress).
 
 ## Test list
 - The tests to write, one line each, in order.
 
 ## Steps
+{% if commit_policy == "never" -%}
+1. Each step is one logical change that leaves `just verify` green; the report suggests its commit
+   message.
+{%- else -%}
 1. Each step is one commit and leaves `just verify` green.
+{%- endif %}
 
 ## Progress
-- YYYY-MM-DD: what was done, what is next, anything learned. (Update after every step.)
+- YYYY-MM-DD: what was done, what is next, anything learned. (Update after every plan step.)
 ```
 
 ## 4. Architecture decision records
 <!-- D-WF-04, D-DL-05 -->
 
 Write an ADR for every T3 decision and for T2 decisions that outlive the feature (an error-handling
-crate, a module convention, a data format, a dependency with wide reach). They live in
+crate, a module convention, a data format only this program reads, a dependency with wide reach).
+They live in
 `docs/decisions/NNNN-title-with-dashes.md`, numbered in order and never renumbered. 0001 records the
 template baseline, so project ADRs start at 0002. To change a decision, write a new ADR that
 supersedes the old one and update the old one's status. Template (MADR minimal):
@@ -170,10 +229,20 @@ What becomes easier or harder. Confirmation: the lint, test or CI step that keep
   issue reference.
 - No new `#[allow]`; every new `#[expect]` has a reason and is named in the report.
 - New behaviour and every fixed bug have a test; no test was weakened, ignored or deleted.
+{%- if kind == "lib" %}
 - `pub` items, public API and dependencies changed only as the plan says.
+{%- else %}
+- Public API (arguments, output, file and save formats) and dependencies changed only as the plan
+  says.
+{%- endif %}
 - `Cargo.lock` changes made by cargo are part of the change.
-- After wiring, plugin or startup changes, the real binary had a bounded smoke run, or the report
-  says it didn't. Ask first for anything that opens a window or uses the GPU.
+{%- if kind != "lib" %}
+- After wiring, plugin or startup changes, the real binary had a bounded smoke run with the user's
+  go-ahead, or the report says it didn't. A test that spawns the binary through
+  `env!("CARGO_BIN_EXE_<name>")` is a test, not a run: it needs no go-ahead as long as it is
+  bounded and opens no window and uses no GPU{% if kind == "bevy" %}; Bevy tests use
+  `MinimalPlugins` and never spawn the game binary{% endif %}.
+{%- endif %}
 - Feature combinations that `just verify` doesn't build are listed under Known-broken in AGENTS.md.
 - Docs and comments match the code; CHANGELOG `[Unreleased]` is updated for user-visible changes.
 
@@ -187,7 +256,8 @@ What becomes easier or harder. Confirmation: the lint, test or CI step that keep
   notable decisions. Reference the plan or ADR when there is one.
 - Then the `Verified:` line from step 8.
 - Trailers (`Co-Authored-By:` and the like) come last.
-- Structural changes (moves, renames, extractions) and behavioural changes go in separate commits.
+- Structural changes (moves, renames, extractions) and behavioural changes
+  {% if commit_policy == "never" %}get separate suggested messages{% else %}go in separate commits{% endif %}.
 
 ```text
 parser: reject headers with an empty name
@@ -196,7 +266,7 @@ An empty name used to produce an entry that no lookup could find. The
 parser now returns HeaderError::EmptyName, as planned in
 docs/plans/2026-01-15-header-validation.md.
 
-Verified: just verify green (fmt, clippy, 142 tests, doc, deny)
+Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny)
 ```
 {%- elsif commit_style == "conventional" -%}
 - Summary line: Conventional Commits 1.0, `type(scope): summary`, imperative mood, at most 72
@@ -208,7 +278,8 @@ Verified: just verify green (fmt, clippy, 142 tests, doc, deny)
   notable decisions. Reference the plan or ADR when there is one.
 - Then the `Verified:` line from step 8.
 - Trailers (`Co-Authored-By:` and the like) come last.
-- Structural changes (moves, renames, extractions) and behavioural changes go in separate commits,
+- Structural changes (moves, renames, extractions) and behavioural changes
+  {% if commit_policy == "never" %}get separate suggested messages{% else %}go in separate commits{% endif %},
   usually `refactor` and `feat` or `fix`.
 
 ```text
@@ -218,19 +289,33 @@ An empty name used to produce an entry that no lookup could find. The
 parser now returns HeaderError::EmptyName, as planned in
 docs/plans/2026-01-15-header-validation.md.
 
-Verified: just verify green (fmt, clippy, 142 tests, doc, deny)
+Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny)
 ```
 {%- endif %}
 
 ## 7. Actions that need the user's go-ahead
-<!-- D-CC-02, D-WF-10 -->
+<!-- D-CC-02, D-WF-07, D-WF-10, D-TL-02 -->
 
-Deleting files or branches you didn't create; `git reset --hard`, `git clean`, force-push, amending
-or rebasing pushed commits; pushing, merging, opening or commenting on PRs and issues; publishing
-crates; running the app when it opens a window or uses the GPU; changing global git or tool config;
-adding, removing or upgrading dependencies; changing MSRV or edition; editing CI, lint, format,
-deny or toolchain config or the justfile. Never bypass a safety check (`--no-verify`, deleting a
-lock file) to get past an obstacle.
+Deleting files or branches you didn't create; git commands that discard uncommitted work
+(`git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean`);
+force-push, amending or rebasing pushed commits; pushing, merging, opening or commenting on PRs and
+issues; publishing crates;
+{%- if kind != "lib" %}
+running the program (`cargo run`{% if kind == "bevy" %}, `just dev`{% endif %} or the built binary);
+{%- endif %}
+changing global git or tool config; adding, removing or upgrading dependencies; changing MSRV or
+edition; editing CI, lint, format, deny or toolchain config or the justfile. Never bypass a safety
+check (`--no-verify`, deleting a lock file) to get past an obstacle.
+
+{% if kind == "lib" -%}
+A toolchain bump (a Dependabot pull request or by hand) leaves `rust-version` alone: in a library
+it is the oldest Rust the crate supports
+{%- if ci != "none" and msrv_job == "on" %}, and the CI msrv job checks it{% endif %}.
+{%- else -%}
+A toolchain bump to a numbered pin (a Dependabot pull request or by hand) also raises
+`rust-version` in the root Cargo.toml to the new pin's major.minor, because Clippy reads it as the
+MSRV. That is part of the approved bump, not a separate MSRV change.
+{%- endif %}
 
 ## 8. Code from elsewhere
 <!-- D-WF-17 -->
@@ -245,7 +330,7 @@ Ask when unsure. cargo-deny checks dependency licences but cannot see copied cod
 - One task per session where possible; clear the context between unrelated tasks.
 - After being corrected twice on the same point, the context is cluttered: summarise, and suggest
   restarting from the plan file.
-- Multi-session work lives in the plan's Progress section and in commits, not in conversation
-  memory.
+- Multi-session work lives in the plan's Progress section and in
+  {% if commit_policy == "never" %}the working tree{% else %}commits{% endif %}, not in conversation memory.
 - After each model upgrade, prune AGENTS.md and this file: rules that worked around older models
   become noise (Claude Code: `/doctor prompt-audit`).

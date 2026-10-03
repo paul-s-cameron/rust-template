@@ -65,6 +65,11 @@ BRANCH_STEP10 = {
     "dev": "Commit only on `dev`, never on the default branch",
     "trunk": "Commit directly on the default branch",
 }
+# D-WF-12: with `dev`, step 2 (which every tier runs) puts the agent on `dev` before any edit,
+# because T0/T1 skip step 4.
+BRANCH_STEP2_DEV = "editing anything, be on `dev`"
+# D-CG-14: step 2 stops on a repository without a first commit, for every option value.
+FIRST_COMMIT_RULE = "no commits yet"
 
 # Section 5.1: the headings every AGENTS.md has. `Crates` (workspace) and `Bevy` (kind = bevy)
 # depend on options; check_agents tests those.
@@ -78,16 +83,23 @@ ALLOW_SHELL = ([f"cargo {v} *" for v in ("check", "clippy", "build", "test", "ne
                                         "doc", "tree", "metadata", "info", "deny check")]
                + [f"just {r} *" for r in ("verify", "fmt", "fmt-check", "lint", "test",
                                           "test-one", "doc", "deny", "audit", "doctor")]
-               + ["git add *"])
-ALLOW_OTHER = ["Skill(verify)"] + [f"WebFetch(domain:{d})" for d in (
-    "docs.rs", "doc.rust-lang.org", "crates.io", "lib.rs", "rust-lang.github.io")]
+               + ["just", "git add *", "git mv *", "git switch -c *", "git checkout -b *"])
+ALLOW_OTHER = ["Edit(/target/*.log)", "Skill(verify)"] + [f"WebFetch(domain:{d})" for d in (
+    "docs.rs", "doc.rust-lang.org", "crates.io", "lib.rs", "rust-lang.github.io", "rustsec.org")]
+# Allow pairs that depend on an option: present exactly when the predicate holds.
+ALLOW_SHELL_IF = {
+    "git switch dev": lambda o: o["branch_model"] == "dev",
+    "cargo new crates/*": lambda o: o["layout"] == "workspace",
+}
 ASK_SHELL = ["git push *", "cargo publish *", "cargo yank *", "cargo owner *", "cargo add *",
              "cargo remove *", "cargo update *", "cargo install *", "cargo run *"]
+ASK_SHELL_BEVY = ["just dev *"]  # D-TL-28: a rule matches what Claude writes, not what just runs
 ASK_OTHER = [f"Edit({p})" for p in (".github/workflows/**", "clippy.toml", "rustfmt.toml",
                                     "deny.toml", "rust-toolchain.toml", "justfile")]
 DENY_OTHER = ["Read(.env)", "Read(.env.*)", "Read(!.env.example)",
               "Read(~/.cargo/credentials.toml)", "Read(~/.cargo/credentials)", "Edit(Cargo.lock)"]
-NEVER_RULES = ("cargo bench", "cargo machete", "just dev", "just check")  # deliberately absent
+NEVER_RULES = ("cargo bench", "cargo machete", "just check")  # deliberately absent
+LAUNCH_RULES = ("cargo run", "just dev")  # only ever in ask (D-CC-02, D-TL-28)
 COMMIT_RULE_LIST = {"ask": "ask", "per-feature": "allow", "never": "deny"}
 SETTINGS_KEYS = {"$schema", "permissions", "worktree", "extraKnownMarketplaces",
                  "enabledPlugins", "hooks"}  # D-CC-01: nothing personal, no model or mode
@@ -567,6 +579,9 @@ def check_configs(p):
         p.expect(lookup(nextest, "profile.ci.failure-output") == "immediate-final",
                  'nextest: [profile.ci] failure-output must be "immediate-final" (D-TL-16)')
         p.expect("nextest-version" not in nextest, "nextest: no nextest-version key (D-TL-16)")
+        p.expect(lookup(nextest, "profile.ci.slow-timeout")
+                 == {"period": "60s", "terminate-after": 5},
+                 "nextest: [profile.ci] slow-timeout must end a hung test (D-TL-16, D-TL-24)")
     attrs = p.text(".gitattributes")
     if attrs is not None:
         lines = set(attrs.splitlines())
@@ -626,6 +641,19 @@ def check_justfile(p, recipes):
     p.expect(o["kind"] == "bevy" or "dev" not in recipes, "justfile: `dev` is a bevy recipe")
     p.expect("powershell.exe" in text,
              "justfile: the [windows] PowerShell shell is missing (D-TL-13)")
+    # D-TL-12: the gate recipes deny warnings through build.warnings, the exploratory ones do not.
+    # `just --evaluate` does not show attributes, so the text is checked.
+    deny_env = '[env("CARGO_BUILD_WARNINGS", "deny")]'
+    for recipe in ("lint", "test", "doc", "test-one", "dev"):
+        if recipe not in recipes:
+            continue
+        has = re.search(rf"^{re.escape(deny_env)}\n{re.escape(recipe)}(?:[ \t][^:\n]*)?:", text,
+                        re.M)
+        want = recipe in ("lint", "test", "doc")
+        p.expect(bool(has) == want,
+                 f"justfile: `{recipe}` {'lacks' if want else 'carries'} {deny_env} (D-TL-12)")
+    p.expect("--hide-inclusion-graph" in text,
+             "justfile: `deny` must hide cargo-deny's inclusion graphs (D-TL-18)")
     p.expect(not re.search(r"\bRUSTFLAGS\b", text), "justfile: never RUSTFLAGS (D-TL-12)")
     gate = re.compile(r"\s+cargo (clippy|nextest run|test|doc|check)\b")
     for n, line in enumerate(text.splitlines(), 1):
@@ -691,14 +719,24 @@ def check_settings(p):
             for never in NEVER_RULES:
                 if content.startswith(never):
                     p.fail(f"settings: {rule} must not be listed (D-CC-02)")
+    ask_shell = ASK_SHELL + (ASK_SHELL_BEVY if o["kind"] == "bevy" else [])
     required = {"allow": [f"Bash({c})" for c in ALLOW_SHELL] + ALLOW_OTHER,
-                "ask": [f"Bash({c})" for c in ASK_SHELL] + ASK_OTHER,
+                "ask": [f"Bash({c})" for c in ask_shell] + ASK_OTHER,
                 "deny": DENY_OTHER}
     for kind, rules in required.items():
         for rule in rules:
             p.expect(rule in lists[kind], f"settings: {kind} lacks {rule} (D-CC-02)")
-    p.expect("Bash(cargo run *)" not in lists["allow"],
-             "settings: cargo run is never allowed (D-CC-02)")
+    for command, wanted in ALLOW_SHELL_IF.items():
+        has = f"Bash({command})" in lists["allow"]
+        p.expect(has == wanted(o),
+                 f"settings: allow {'has' if has else 'lacks'} Bash({command}) with these options "
+                 "(D-CC-02)")
+    for kind in ("allow", "deny"):
+        for rule in lists[kind]:
+            content = rule.partition("(")[2].rstrip(")")
+            if content.startswith(LAUNCH_RULES):
+                p.fail(f"settings: {rule} in {kind}; launching the program is only ever an ask "
+                       "rule (D-CC-02, D-TL-28)")
     target = COMMIT_RULE_LIST[o["commit_policy"]]
     for kind, rules in lists.items():
         has = "Bash(git commit *)" in rules and "PowerShell(git commit *)" in rules
@@ -807,6 +845,11 @@ def check_agents(p):
                 p.fail(f"AGENTS.md: step-10 branch rule for branch_model = {model} "
                        f"{'missing' if want else 'present'} with commit_policy = "
                        f"{o['commit_policy']} (D-WF-12)")
+        p.expect((BRANCH_STEP2_DEV in text) == (branch == "dev"),
+                 "AGENTS.md: the step-2 rule to be on `dev` before editing belongs to "
+                 "branch_model = dev, for every commit_policy (D-WF-12)")
+        p.expect(FIRST_COMMIT_RULE in text,
+                 "AGENTS.md: step 2 must stop on a repository with no commits yet (D-CG-14)")
         conventional = "conventional commits" in low
         p.expect(conventional == (o["commit_style"] == "conventional"),
                  f"AGENTS.md: Conventional Commits {'named' if conventional else 'not named'} "
@@ -943,13 +986,32 @@ def check_ci(p):
                  "ci.yml: top-level permissions must be contents: read (D-TL-24)")
         for needle, why in (("workflow_dispatch", "D-TL-24"), ("schedule:", "D-TL-18"),
                             ("pull_request", "D-TL-24"), ("concurrency:", "D-TL-24"),
+                            ("group: ${{ github.workflow }}-${{ github.event_name }}-"
+                             "${{ github.ref }}", "D-TL-24"),
                             ("CARGO_BUILD_WARNINGS: deny", "D-TL-12"),
                             ("NEXTEST_PROFILE: ci", "D-TL-16"), ("CARGO_TERM_COLOR", "D-TL-24"),
                             ("RUST_BACKTRACE", "D-TL-24"), ("just verify", "D-TL-24"),
-                            ("just audit", "D-TL-18"), ("continue-on-error: true", "D-TL-18"),
+                            ("just audit", "D-TL-18"),
+                            ("continue-on-error: ${{ github.event_name != 'schedule' }}",
+                             "D-TL-18"),
                             ("rustup toolchain install", "D-TL-24"),
                             ("ubuntu-latest", "D-TL-24")):
             p.expect(needle in ci, f"ci.yml: `{needle}` missing ({why})")
+        p.expect("continue-on-error: true" not in ci,
+                 "ci.yml: the weekly advisories run must be able to fail (D-TL-18)")
+        # D-TL-24: every job ends a hung run long before GitHub's 360-minute default.
+        jobs = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", ci.split("\njobs:\n", 1)[-1], re.M)
+        timeouts = re.findall(r"^    timeout-minutes: \d+\s*$", ci, re.M)
+        p.expect(len(timeouts) == len(jobs),
+                 f"ci.yml: {len(jobs)} job(s) but {len(timeouts)} timeout-minutes line(s) (D-TL-24)")
+        # D-TL-29: the README's install line installs the versions CI pins.
+        readme = p.text("README.md", required=False) or ""
+        installed = re.search(r"cargo install --locked (just@\S+ cargo-nextest@\S+ cargo-deny@\S+)",
+                              readme)
+        pinned = re.search(r"tool: (just@[^,\s]+),(cargo-nextest@[^,\s]+),(cargo-deny@\S+)", ci)
+        p.expect(bool(installed and pinned) and installed[1].split() == list(pinned.groups()),
+                 "README.md: the `cargo install` line must install the tool versions ci.yml pins "
+                 "(D-TL-29)")
         p.expect(not re.search(r"\$\{\{\s*\}\}", ci),
                  "ci.yml: an empty ${{ }} expression (Liquid ate it)")
         p.expect("${{" in ci, "ci.yml: no GitHub expressions left; were the raw blocks rendered?")

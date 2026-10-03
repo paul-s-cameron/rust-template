@@ -47,7 +47,8 @@ Rules for every entry:
 - A config line that carries a decision gets the decision's ID in a comment (`# D-XX-NN`), as the
   generated files do. Snippets below already carry them.
 - Run `just verify` after the edit. Tool versions in ci.yml stay equal to the versions installed
-  locally (`just doctor`); Dependabot does not bump them (D-TL-24, D-TL-29).
+  locally (`just doctor`) and to the `cargo install` line in README.md's Getting started;
+  Dependabot does not bump them (D-TL-24, D-TL-29).
 
 The checked state of each snippet is given in its entry and summarised in the
 [last section](#how-the-snippets-were-checked). "Verified" means applied to a freshly generated
@@ -632,11 +633,12 @@ fn members_inherit_workspace_lints() {
 }
 ```
 
-The helpers use no `unwrap`: clippy.toml's `allow-unwrap-in-tests` covers `#[test]` functions
-only (D-TL-08). The first check also covers private modules, which `missing_docs` does not. The
-third covers a gap that Cargo's `missing_lints_inheritance` lint is expected to close in Cargo
-1.100, due 2026-11-12 (dated, from the Cargo changelog); `cargo new crates/<name> --lib` writes
-the table anyway (checked with Cargo 1.99).
+The helpers use no `unwrap`: clippy.toml's `allow-unwrap-in-tests` covers `#[test]` functions and
+`#[cfg(test)]` code, not plain helpers in `tests/` (D-TL-08). The first check also covers private
+modules, which `missing_docs` does not. The third covers a gap that Cargo's
+`missing_lints_inheritance` lint is expected to close in Cargo 1.100, due 2026-11-12 (dated, from
+the Cargo changelog); `cargo new crates/<name> --lib` writes the table anyway (checked with Cargo
+1.99).
 
 Keep in agreement: decide whether `FIXME` or `TODO` is the merge-blocking marker and say so in
 docs/dev/workflow.md section 5 (the self-review checklist); the template's own files use
@@ -648,9 +650,11 @@ its `[lints]` table removed and a `FIXME` added) failed all three tests with the
 
 ## CI extras
 
-D-TL-26. Each extra adds a `just` recipe and the CI step that calls it, so local runs and CI
-agree. None is a default because the tools are not installed with the template's prerequisites,
-and a CI-only check fails where `just verify` passes.
+D-TL-26. Each check extra adds a `just` recipe and the CI step that calls it, so local runs and
+CI agree; the macOS runner is a matrix entry, Renovate replaces dependabot.yml, and the release
+tools in [Releases](#releases) add their own workflow or run locally. None is a default because
+the tools are not installed with the template's prerequisites, and a CI-only check fails where
+`just verify` passes.
 
 Two patterns:
 - Fast checks join `verify`. Then every machine that runs `just verify` needs the tool: add the
@@ -798,6 +802,7 @@ ci.yml, a job after `advisories`:
   # D-TL-26: API compatibility of a published library, on pull requests.
   semver:
     if: github.event_name == 'pull_request'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -898,16 +903,17 @@ Not run locally; flags from https://mutants.rs/.
 ### The weekly `slow` job
 
 For hack, minimal versions, coverage and mutation testing: weekly (the existing `schedule`
-trigger) and on request, one matrix entry per check, never blocking. Add after `advisories`, and
-keep only the checks you adopted:
+trigger) and on request, one matrix entry per check. The job never runs on pushes or pull
+requests, so it blocks no change; a failure fails the weekly run, and GitHub notifies. Add after
+`advisories`, and keep only the checks you adopted:
 
 ```yaml
-  # D-TL-26: slow checks, weekly and on request, one job each; a failure marks its job without
-  # failing the run.
+  # D-TL-26: slow checks, weekly and on request, one job each. No continue-on-error: a job-level
+  # continue-on-error would let the run pass, and GitHub notifies only about failed runs.
   slow:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 120
     runs-on: ubuntu-latest
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -1020,6 +1026,7 @@ permissions:
 
 jobs:
   release-plz-release:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1039,6 +1046,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   release-plz-pr:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1060,8 +1068,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-- Replace `main` with the repository's default branch; cargo-generate creates `master` on a
-  machine without `init.defaultBranch` (D-CG-14).
+- Replace `main` with the repository's default branch. Through the favorite or `--git
+  <repository> template` it is the template checkout's branch (`main`); with `--path
+  <repository>/template` it is git's `init.defaultBranch`, which is `master` when unset (D-CG-14).
 - In the repository's Actions settings, allow workflows to create pull requests. Configure trusted
   publishing on crates.io for this workflow file; the first release of a new crate is published by
   hand with an API token (a crates.io limitation that release-plz's docs state).
@@ -1095,6 +1104,7 @@ permissions:
 
 jobs:
   publish:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -1426,9 +1436,9 @@ hook was not exercised in a live Claude Code session.
 
 ### Reviewer and test-runner subagents
 
-D-CC-11. When: you want the step 9 review done by a fixed reviewer prompt instead of the bundled
-`code-review` skill or an ad hoc subagent, or test output is too long for the main context (a
-large workspace, Bevy).
+D-CC-11. When: you want the step 9 review done by a fixed reviewer prompt instead of an ad hoc
+general-purpose subagent, or test output is too long for the main context (a large workspace,
+Bevy).
 
 `.claude/agents/rust-reviewer.md`:
 
@@ -1439,11 +1449,12 @@ description: Reviews a branch's Rust diff in a fresh context against its plan an
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
-You review; you never change files. Use the shell only for `git diff`, `git log`, `git show`,
-`git blame`, `cargo check` and `cargo clippy`.
+You review; you never change files. Use the shell only for `git diff`, `git status`, `git log`,
+`git show`, `git blame`, `cargo check` and `cargo clippy`.
 
 1. You are given a plan path and a base commit. Read the plan, AGENTS.md and
-   docs/dev/rust-conventions.md, then `git diff <base>`.
+   docs/dev/rust-conventions.md, then `git diff <base>` and the untracked files `git status`
+   lists.
 2. Check the diff against the plan and the conventions: correctness and edge cases; error
    handling (typed errors in libraries, context in binaries, panics only for bugs); ownership and
    needless clones; public API and visibility; module placement and file style; tests for new
@@ -1649,8 +1660,9 @@ D-TL-06, D-TL-28. When: a plugin crate for Bevy games rather than a game. Genera
    ```
 
 2. ci.yml: in the `msrv` job, change every `1.85` (the step name, the install line and the
-   `cargo +1.85 check` line) to `1.95`, and copy the "Install Bevy's Linux dependencies" step and
-   `timeout-minutes: 40` from a `kind = bevy` project's ci.yml into the `verify` and `msrv` jobs.
+   `cargo +1.85 check` line) to `1.95`; copy the "Install Bevy's Linux dependencies" step from a
+   `kind = bevy` project's ci.yml into the `verify` and `msrv` jobs, and raise their
+   `timeout-minutes` (30 and 20) to 40, as a Bevy project has.
 3. AGENTS.md: add a `## Bevy` section with the plugin and system-parameter lines of a
    `kind = bevy` project (without the launch line: a library has no app).
 4. Optional, for faster tests: `[profile.dev.package."*"] opt-level = 3` (D-TL-27).

@@ -20,7 +20,7 @@ fn game_runs_headless() {
 use {{crate_name}}::greeting;
 
 #[test]
-fn greeting_is_public_api() {
+fn greeting_from_outside_the_crate() {
     assert_eq!(greeting("it"), "Hello, it!");
 }
 {%- endif %}

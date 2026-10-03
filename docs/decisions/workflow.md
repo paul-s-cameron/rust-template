@@ -78,8 +78,9 @@ from; the shipped files are what holds.
   tests contradict the request. docs/dev/workflow.md gives every step an exit condition. Step 2
   (Orient), which every tier runs, stops on a repository without a first commit (D-CG-14) and, for
   T1 to T3, records the baseline by running each recipe of `just verify` on its own; T0 records
-  none. Step 8 attributes failures by that baseline: one in a check that passed there is the
-  agent's, one in a check it did not run is the agent's only if its diff can cause it. A plan with
+  none. Step 8 attributes failures by that baseline: one it did not record is the agent's, one in
+  a check it did not run is the agent's only if its diff can cause it, and when `just verify`
+  stops at a recorded failure, the recipes after it run on their own. A plan with
   several steps runs steps 5-8 and 10 once per plan step and step 9 once, before the last commit.
 - **Default / option:** No option. The text of steps 4 and 10 is rendered from `branch_model`,
   `commit_policy` and `commit_style` (D-WF-10 to D-WF-12).

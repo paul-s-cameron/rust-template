@@ -5,11 +5,15 @@
 #
 #   bash test-matrix.sh [render|full]
 #
-#   render  generate every row and run the static checks (well under a minute)
+#   render  generate every row and run the static checks (about a minute). Abort rows must fail
+#           with the expected phrase after the log's Error line; the sources row draws on every
+#           value source at once; replay rows are regenerated from ADR 0001's [values] block and
+#           must give the same tree.
 #   full    also, by row mode:
 #             build    `just verify`, cargo-deny advisories (reported, never fatal), the lockfile,
-#                      negative probes (wrong module style, dead code, broken doc link) and smoke
-#                      tests of the Stop hook and the git pre-commit hook
+#                      negative probes (wrong module style, dead code, broken doc link, misspelled
+#                      lint name, an exploratory red test) and smoke tests of the Stop hook (also
+#                      inside a parent repository and in a worktree) and the git pre-commit hook
 #             lock     the CI=true lockfile behaviour (D-TL-15)
 #             resolve  a bevy project's first cargo command creates Cargo.lock, and cargo-deny
 #                      checks the dependency tree, without compiling
@@ -82,6 +86,11 @@ if [[ $offline == 1 ]]; then deny_flags=(--offline); cargo_offline=(--offline); 
 # Generated justfiles pass --locked only when CI is set (D-TL-15). GitHub Actions sets it for every
 # step, so clear it: rows test local behaviour, and the lock rows set CI themselves.
 unset CI
+# D-CG-15: rows see only the values they set. cargo-generate would also read exported value
+# variables and the caller's ~/.cargo/cargo-generate.toml [values]; every call below passes an
+# empty --config, and the sources row sets its variables per command.
+unset CARGO_GENERATE_TEMPLATE_VALUES_FILE CARGO_GENERATE_TEMPLATE_VALUES
+while read -r var; do unset "$var"; done < <(compgen -e | grep '^CARGO_GENERATE_VALUE_' || true)
 
 # Generate outside the repository: cargo would otherwise look for a workspace above the project
 # (cargo#9922), and cargo-generate would try to add the project to one (D-CG-01).
@@ -103,6 +112,8 @@ case "$out/" in "$root/"*) die "MATRIX_OUT must be outside the repository ($root
 mkdir -p "$out"
 logs="$out/logs"
 mkdir -p "$logs"
+cg_config="$logs/cg-empty.toml"
+: >"$cg_config"
 # One short target directory for every row: builds share dependencies, and Windows paths stay
 # well under MAX_PATH (MSVC link.exe fails past 260 characters; Bevy's blake3 build past ~160).
 native() { # the path as native Windows programs see it (unchanged elsewhere)
@@ -141,6 +152,25 @@ old = path.read_bytes()
 new = old.replace(b"version = \"0.1.0\"", b"version = \"0.1.1\"", 1)
 assert new != old, "no version line"
 path.write_bytes(new)'
+# Add a lint name that does not exist to the manifest's Clippy table (either layout).
+add_unknown_lint='
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+old = path.read_bytes()
+for header in (b"[workspace.lints.clippy]\n", b"[lints.clippy]\n"):
+    if header in old:
+        path.write_bytes(old.replace(header, header + b"not_a_real_lint_probe = \"warn\"\n", 1))
+        break
+else:
+    sys.exit("no Clippy lint table")'
+# Copy ADR 0001 [values] block (argv 1) to a values file (argv 2), as D-CG-19 tells a user to.
+read_values='
+import re, sys
+md = open(sys.argv[1], encoding="utf-8").read()
+blocks = [b for b in re.findall(r"^```toml\n(.*?)^```", md, re.S | re.M)
+          if re.search(r"^\[values\]", b, re.M)]
+assert len(blocks) == 1, "ADR 0001 needs exactly one [values] block"
+open(sys.argv[2], "w", encoding="utf-8", newline="\n").write(blocks[0])'
 
 # expect_fail <row> <what> <needle> <command...>: the command must fail and print <needle>.
 expect_fail() {
@@ -186,15 +216,33 @@ probe() {
   printf '\n/// Links to [`Missing`].\npub fn doc_probe() {}\n' >>"$lib"
   expect_fail "$name" "a broken intra-doc link" "Missing" run_just "$dir" doc
   cp "$logs/$name.lib.rs" "$lib"
+
+  # D-TL-12: a misspelled lint name in the [lints] tables only warns, even under -D warnings; the
+  # gate recipes' CARGO_BUILD_WARNINGS=deny must fail it, as CI does.
+  cp "$dir/Cargo.toml" "$logs/$name.Cargo.toml"
+  if "$py" -c "$add_unknown_lint" "$dir/Cargo.toml" >>"$logs/$name.probe.log" 2>&1; then
+    expect_fail "$name" "a misspelled lint name in Cargo.toml" "unknown lint" run_just "$dir" lint
+  else
+    bad "$name: could not add a lint name to Cargo.toml"
+  fi
+  cp "$logs/$name.Cargo.toml" "$dir/Cargo.toml"
+
+  # D-TL-04, D-TL-12: test-one stays exploratory, so a red test whose stub warns (an unused
+  # parameter) still runs and fails on its assertion instead of stopping on the warning.
+  printf '\npub fn stub_probe(name: &str) -> String {\n    String::new()\n}\n\n#[test]\nfn stub_probe_red() {\n    assert_eq!(stub_probe("x"), "x");\n}\n' >>"$lib"
+  expect_fail "$name" "just test-one on a red test with a warning stub" "panicked at" \
+    run_just "$dir" test-one stub_probe_red
+  cp "$logs/$name.lib.rs" "$lib"
 }
 
-# run_stop <dir> <stop_hook_active> <command> <log>: run the Stop hook the way Claude Code does
-# (the command string from settings.json, the event JSON on stdin, CLAUDE_PROJECT_DIR set to the
-# native path) and print its exit status.
+# run_stop <cwd> <project dir> <stop_hook_active> <command> <log>: run the Stop hook the way Claude
+# Code does (the command string from settings.json, the event JSON on stdin, run in Claude's
+# current directory with CLAUDE_PROJECT_DIR set to the project's native path) and print its exit
+# status. The two directories differ in a worktree session.
 run_stop() {
-  local dir=$1 active=$2 cmd=$3 log=$4 rc=0
+  local dir=$1 project=$2 active=$3 cmd=$4 log=$5 rc=0
   (cd "$dir" && printf '{"hook_event_name":"Stop","stop_hook_active":%s}' "$active" |
-    CLAUDE_PROJECT_DIR="$(native "$dir")" bash -c "$cmd") >>"$log" 2>&1 || rc=$?
+    CLAUDE_PROJECT_DIR="$(native "$project")" bash -c "$cmd") >>"$log" 2>&1 || rc=$?
   printf '%s' "$rc"
 }
 
@@ -220,6 +268,31 @@ hook_smoke() {
       cp "$logs/$name.lib.rs" "$lib"
       ;;
     check)
+      # Inside a parent repository: cargo-generate 0.23.7 creates no repository of its own there,
+      # so the hook must work from the cargo workspace, not the git toplevel. The copy is taken
+      # before the scratch repository below exists; CARGO_TARGET_DIR is elsewhere.
+      local outer="$out/outer-$name" olib
+      rm -rf "$outer" "$outer.log"
+      mkdir -p "$outer"
+      cp -r "$dir" "$outer/"
+      if { git -C "$outer" init -q && git -C "$outer" add -A &&
+        git -C "$outer" -c user.name="Template CI" -c user.email=ci@example.invalid \
+          -c commit.gpgsign=false commit -q -m outer; } >>"$log" 2>&1; then
+        olib="$(src_dir "$outer/$name" "$name")/lib.rs"
+        printf '\n/// A probe.\npub fn stop_probe() -> u32 {\n    1\n}\n' >>"$olib"
+        rc=$(run_stop "$outer/$name" "$outer/$name" false "${stop[0]}" "$log")
+        [[ $rc == 0 ]] ||
+          bad "$name: inside a parent repository the check Stop hook exits $rc on a valid edit; expected 0"
+        printf '\npub fn broken() -> u32 {\n    "x"\n}\n' >>"$olib"
+        rc=$(run_stop "$outer/$name" "$outer/$name" false "${stop[0]}" "$outer.log")
+        if [[ $rc != 2 ]] || ! grep -q E0308 "$outer.log"; then
+          bad "$name: inside a parent repository the check Stop hook exits $rc without reporting E0308 on a compile error; expected 2"
+        fi
+        cat "$outer.log" >>"$log"
+      else
+        bad "$name: could not create the parent repository for the Stop hook test"
+      fi
+      rm -rf "$outer" "$outer.log"
       # A throwaway repository, so the hook can tell changed tracked files from a clean tree.
       if ! { git -C "$dir" init -q && git -C "$dir" add -A &&
         git -C "$dir" -c user.name="Template CI" -c user.email=ci@example.invalid \
@@ -228,16 +301,28 @@ hook_smoke() {
         rm -rf "$dir/.git"
         return
       fi
-      rc=$(run_stop "$dir" false "${stop[0]}" "$log")
+      rc=$(run_stop "$dir" "$dir" false "${stop[0]}" "$log")
       [[ $rc == 0 ]] || bad "$name: the check Stop hook exits $rc on a clean tree; expected 0"
       printf '\npub fn broken() -> u32 {\n    "x"\n}\n' >>"$lib"
-      rc=$(run_stop "$dir" false "${stop[0]}" "$log")
+      rc=$(run_stop "$dir" "$dir" false "${stop[0]}" "$log")
       [[ $rc == 2 ]] ||
         bad "$name: the check Stop hook exits $rc on a compile error; expected 2 (blocks the turn)"
-      rc=$(run_stop "$dir" true "${stop[0]}" "$log")
+      rc=$(run_stop "$dir" "$dir" true "${stop[0]}" "$log")
       [[ $rc == 0 ]] || bad "$name: the check Stop hook exits $rc with stop_hook_active; expected 0"
       cp "$logs/$name.lib.rs" "$lib"
-      rm -rf "$dir/.git"
+      # A worktree session: Claude runs the hook in the worktree while CLAUDE_PROJECT_DIR stays at
+      # the (now clean) main checkout, so a compile error in the worktree must still block.
+      if git -C "$dir" worktree add -q .claude/worktrees/w >>"$log" 2>&1; then
+        printf '\npub fn broken() -> u32 {\n    "x"\n}\n' \
+          >>"$(src_dir "$dir/.claude/worktrees/w" "$name")/lib.rs"
+        rc=$(run_stop "$dir/.claude/worktrees/w" "$dir" false "${stop[0]}" "$log")
+        [[ $rc == 2 ]] ||
+          bad "$name: in a worktree the check Stop hook exits $rc on a compile error; expected 2"
+        git -C "$dir" worktree remove --force .claude/worktrees/w >>"$log" 2>&1 || true
+      else
+        bad "$name: could not add a worktree for the Stop hook test"
+      fi
+      rm -rf "$dir/.claude/worktrees" "$dir/.git"
       ;;
   esac
   if [[ -f $dir/.githooks/pre-commit ]]; then
@@ -299,7 +384,10 @@ lock_row() {
     "$py" -c "$bump_version" "$dir/Cargo.toml" >>"$log" 2>&1 ||
       { bad "$name: could not bump the package version"; return; }
   fi
-  expect_fail "$name" "CI=true just lint with a stale Cargo.lock" "--locked" \
+  # Cargo's own wording ("cannot update the lock file ... because --locked was passed to prevent
+  # this"): just echoes the recipe line, so the flag alone is in every log.
+  expect_fail "$name" "CI=true just lint with a stale Cargo.lock" \
+    "--locked was passed to prevent this" \
     env CI=true just --justfile "$dir/justfile" --working-directory "$dir" lint
   if ! run_just "$dir" lint >>"$log" 2>&1; then
     bad "$name: just lint without CI does not bring a stale Cargo.lock up to date"
@@ -327,6 +415,52 @@ resolve_row() {
   fi
 }
 
+# D-CG-18, D-CG-19: regenerating a project from its ADR 0001 [values] block, as the update path
+# does, must give the same tree. It runs before any build, lock or hook step changes the tree; only
+# the ADR's Date line may differ (a run that crosses UTC midnight).
+replay_row() {
+  local dir=$1 name=$2 values="$logs/$2.values.toml" log="$logs/$2.replay.log" rdir="$out/replay"
+  rm -rf "$rdir"
+  mkdir -p "$rdir"
+  if ! "$py" -c "$read_values" "$dir/docs/decisions/0001-template-baseline.md" "$values" \
+    >"$log" 2>&1; then
+    bad "$name: no [values] block to replay in ADR 0001"
+  elif ! cargo generate --path "$template" --config "$cg_config" --name "$name" \
+    --destination "$rdir" --silent --vcs none --no-workspace --values-file "$values" \
+    >>"$log" 2>&1; then
+    bad "$name: regenerating from ADR 0001's [values] block failed"
+    tail -n 5 "$log" | indent
+  elif ! diff -r -I '^Status: accepted .*Date: ' "$dir" "$rdir/$name" >>"$log" 2>&1; then
+    bad "$name: regenerating from ADR 0001's [values] block gives a different project"
+    tail -n 20 "$log" | indent
+  fi
+  rm -rf "$rdir"
+}
+
+# D-CG-15: one generation that draws on every value source cargo-generate reads, each competing
+# with the next; SOURCES_EXPECT in scripts/matrix_rows.py says which value must win. The
+# variables are set for this command only. Extra arguments are the row's --define flags.
+gen_sources() {
+  local name=$1 cfg="$logs/$1.cg.toml" env_file="$logs/$1.env-values.toml"
+  local book_file="$logs/$1.book-values.toml" values_file="$logs/$1.values-file.toml" tpl=$template
+  shift
+  # A TOML literal string, so Windows backslashes need no escaping; cygpath -m gives C:/... form.
+  if command -v cygpath >/dev/null 2>&1; then tpl=$(cygpath -m "$template"); fi
+  printf '%s\n' '[values]' 'commit_policy = "never"' 'license = "MIT"' 'stop_hook = "fmt"' '' \
+    '[favorites.rust]' "path = '$tpl'" '' '[favorites.rust.values]' \
+    'commit_policy = "per-feature"' 'module_style = "mod_rs"' 'stop_hook = "check"' >"$cfg"
+  printf '%s\n' '[values]' 'branch_model = "dev"' 'commit_style = "plain"' >"$env_file"
+  printf '%s\n' '[values]' 'lint_profile = "standard"' >"$book_file"
+  printf '%s\n' '[values]' 'unsafe_policy = "deny"' 'stop_hook = "off"' 'ci = "none"' \
+    >"$values_file"
+  env CARGO_GENERATE_TEMPLATE_VALUES_FILE="$(native "$env_file")" \
+    CARGO_GENERATE_TEMPLATE_VALUES="$(native "$book_file")" \
+    CARGO_GENERATE_VALUE_COMMIT_STYLE=conventional \
+    CARGO_GENERATE_VALUE_UNSAFE_POLICY=forbid \
+    cargo generate --favorite rust --config "$cfg" --name "$name" --destination "$out" --silent \
+    --vcs none --no-workspace --values-file "$values_file" "$@"
+}
+
 rows_args=(--tier "$tier")
 [[ -n $toolchain ]] && rows_args+=(--toolchain "$toolchain")
 [[ ${MATRIX_BEVY_BUILD:-} == 1 ]] && rows_args+=(--bevy-build)
@@ -337,7 +471,7 @@ start=$SECONDS
 printf 'matrix (%s): toolchain for cargo rows: %s; offline: %s; output: %s\n' \
   "$tier" "${toolchain:-the value of each row}" "$offline" "$out"
 # The rows come from Python; Windows Python writes CRLF to a pipe, hence the tr.
-while IFS='|' read -r mode name flags defines expect; do
+while IFS='|' read -r mode name flags defines expect replay; do
   [[ -n ${MATRIX_FILTER:-} && ! $name =~ $MATRIX_FILTER ]] && continue
   count=$((count + 1))
   args=()
@@ -345,16 +479,23 @@ while IFS='|' read -r mode name flags defines expect; do
   for kv in "${kvs[@]}"; do args+=(-d "$kv"); done
   rm -rf "${out:?}/$name"
   gen_ok=1
-  # shellcheck disable=SC2086 # $flags is a list of words on purpose
-  cargo generate --path "$template" --name "$name" --destination "$out" --silent --vcs none \
-    --no-workspace $flags "${args[@]}" >"$logs/$name.gen.log" 2>&1 || gen_ok=
+  if [[ $mode == sources ]]; then
+    gen_sources "$name" "${args[@]}" >"$logs/$name.gen.log" 2>&1 || gen_ok=
+  else
+    # shellcheck disable=SC2086 # $flags is a list of words on purpose
+    cargo generate --path "$template" --config "$cg_config" --name "$name" --destination "$out" \
+      --silent --vcs none --no-workspace $flags "${args[@]}" >"$logs/$name.gen.log" 2>&1 ||
+      gen_ok=
+  fi
 
   if [[ $mode == abort ]]; then
     want=$(opt error "$expect")
     if [[ -n $gen_ok ]]; then
       bad "$name: generation succeeded; it must abort"
-    elif ! grep -qF -- "$want" "$logs/$name.gen.log"; then # no -i: MSYS grep -i aborts on emoji
-      bad "$name: generation aborted without naming '$want'"
+    # Only the part from the Error line on: cargo-generate echoes every supplied value first.
+    # No -i: MSYS grep -i aborts on emoji.
+    elif ! grep -qF -- "$want" <(sed -n '/^Error/,$p' "$logs/$name.gen.log"); then
+      bad "$name: generation aborted without '$want' in its error"
       tail -n 5 "$logs/$name.gen.log" | indent
     else
       printf 'ok   %s (aborted as expected)\n' "$name"
@@ -372,6 +513,7 @@ while IFS='|' read -r mode name flags defines expect; do
   "$py" "$root/scripts/check_project.py" "$dir" "$template" "${exp[@]}" ||
     failures+=("$name: static checks")
   if [[ -f $dir/.claude/settings.json ]]; then json_files+=("$dir/.claude/settings.json"); fi
+  if [[ $replay == replay ]]; then replay_row "$dir" "$name"; fi
   case $mode in
     build) build_row "$dir" "$name" "$expect" ;;
     lock) lock_row "$dir" "$name" "$expect" ;;

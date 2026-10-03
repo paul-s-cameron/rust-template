@@ -14,9 +14,14 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
 {%- comment %}
-  D-CC-02: allow the read and build verbs and the gate recipes; ask for anything that changes
-  dependencies, publishes, pushes, launches the app or edits gate config (ask rules prompt even in
-  auto mode); deny secrets and hand edits of Cargo.lock. Rules not listed prompt as usual.
+  D-CC-02: allow the read and build verbs, the gate recipes and the branch and move commands the
+  agent files name; ask for anything that changes dependencies, publishes, pushes, launches the
+  program or edits gate config (ask rules prompt even in auto mode); deny secrets and hand edits of
+  Cargo.lock. Anything no rule names falls to the session's mode. Edit(/target/*.log) lets output
+  redirects into target/ through: a redirect is checked as an Edit of its target.
+  branch_model = dev adds `git switch dev` and layout = workspace adds `cargo new crates/*` to allow.
+  kind = bevy adds the `just dev` pair to ask (D-TL-28): a rule matches the command Claude writes,
+  not the `cargo run` the recipe runs.
   D-CC-03: every Bash rule has a PowerShell twin on the same line. A Bash deny rule without a
   PowerShell rule switches the PowerShell tool off on Windows; PowerShell rules are inert elsewhere.
   D-WF-10: commit_policy moves only the `git commit` pair between allow, ask and deny.
@@ -25,6 +30,12 @@
     "allow": [
 {%- if commit_policy == "per-feature" %}
       "Bash(git commit *)", "PowerShell(git commit *)",
+{%- endif %}
+{%- if branch_model == "dev" %}
+      "Bash(git switch dev)", "PowerShell(git switch dev)",
+{%- endif %}
+{%- if layout == "workspace" %}
+      "Bash(cargo new crates/*)", "PowerShell(cargo new crates/*)",
 {%- endif %}
       "Bash(cargo check *)", "PowerShell(cargo check *)",
       "Bash(cargo clippy *)", "PowerShell(cargo clippy *)",
@@ -48,12 +59,18 @@
       "Bash(just audit *)", "PowerShell(just audit *)",
       "Bash(just doctor *)", "PowerShell(just doctor *)",
       "Bash(git add *)", "PowerShell(git add *)",
+      "Bash(git mv *)", "PowerShell(git mv *)",
+      "Bash(git switch -c *)", "PowerShell(git switch -c *)",
+      "Bash(git checkout -b *)", "PowerShell(git checkout -b *)",
+      "Bash(just)", "PowerShell(just)",
+      "Edit(/target/*.log)",
       "Skill(verify)",
       "WebFetch(domain:docs.rs)",
       "WebFetch(domain:doc.rust-lang.org)",
       "WebFetch(domain:crates.io)",
       "WebFetch(domain:lib.rs)",
-      "WebFetch(domain:rust-lang.github.io)"
+      "WebFetch(domain:rust-lang.github.io)",
+      "WebFetch(domain:rustsec.org)"
     ],
     "ask": [
 {%- if commit_policy == "ask" %}
@@ -68,6 +85,9 @@
       "Bash(cargo update *)", "PowerShell(cargo update *)",
       "Bash(cargo install *)", "PowerShell(cargo install *)",
       "Bash(cargo run *)", "PowerShell(cargo run *)",
+{%- if kind == "bevy" %}
+      "Bash(just dev *)", "PowerShell(just dev *)",
+{%- endif %}
       "Edit(.github/workflows/**)",
       "Edit(clippy.toml)",
       "Edit(rustfmt.toml)",

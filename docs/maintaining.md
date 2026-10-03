@@ -26,7 +26,7 @@ Git Bash:
 
 | Command | What runs | Time on the maintainer's machine |
 |---|---|---|
-| `just matrix` | the render tier: generate every row, static checks only | under a minute |
+| `just matrix` | the render tier: generate every row, static checks only | about a minute |
 | `just matrix-full` | the full tier: also builds, lock rows and resolve rows | several minutes |
 | `MATRIX_BEVY_BUILD=1 MATRIX_FILTER=bevy just matrix-full` | also compiles one Bevy project | many minutes the first time |
 
@@ -39,20 +39,26 @@ Git Bash:
 | `p` | `kind` x `layout` x `module_style` with `customize = false` (12) | the prompts, and pre.rhai's preset table against the `PRESET_DEFAULTS` oracle |
 | `w` | a greedy pairwise array over all 13 options (about 23) | every value pair of any two options; `customize = false` rows pass advanced values that cargo-generate neither validates nor shows to `[conditional]` (D-CG-06) |
 | `s` | `commit_policy` x `stop_hook` (9, render only) | every `.claude/settings.json` and CLAUDE.md variant |
-| `e` | edge cases | `--lib`, `--lib` beating `-d kind=app`, a 56-character name, a snake_case name, `customize = true` with every option at "preset", toolchain spellings |
+| `e` | edge cases (7) | `--lib`, `--lib` beating `-d kind=app`, a 56-character name, a snake_case name, `customize = true` with every option at "preset", toolchain spellings |
+| `v` | value sources (1) | D-CG-15: user `[values]`, a favorite, the values-file variable, `CARGO_GENERATE_VALUE_*`, `--values-file` and `--define` in one generation, each beating the one before, and `CARGO_GENERATE_TEMPLATE_VALUES` doing nothing |
 | `l` | lockfile (2) | D-TL-15: under `CI=true` the rendered lock is used as is and a stale lock fails; without CI cargo updates it |
 | `r` | resolve (1) | a Bevy project's first cargo command writes Cargo.lock, and cargo-deny accepts its dependency tree, without compiling |
-| `x` | abort (3) | an invalid value aborts generation and the message names it |
+| `x` | abort (10) | an invalid option value, a toolchain or `rust_version` below the floor (D-TL-01, D-TL-02), or a name that is no valid crate name (D-CG-13) aborts generation, and a phrase of the message appears after the log's `Error` line; the name rows are named by the bad name itself |
 
-Each row has a mode. In the render tier every mode but `abort` only renders.
+The `w` rows and the edge rows `e01`, `e02`, `e06` and `e07` are also replayed in both tiers:
+test-matrix.sh regenerates each from its ADR 0001 `[values]` block with `--values-file`, as the
+update path does (D-CG-19), and the tree must equal the original apart from the ADR's Date line.
+
+Each row has a mode. In the render tier every mode but `abort` and `sources` only renders.
 
 | Mode | Full tier adds |
 |---|---|
 | `render` | nothing |
-| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); the rendered Cargo.lock is byte-identical to what cargo writes; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`); smoke tests of the Stop hook (run exactly as settings.json states it) and of `.githooks/pre-commit` |
+| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); the rendered Cargo.lock is byte-identical to what cargo writes; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`, a misspelled lint name in Cargo.toml fails `just lint`, and a red test with a warning stub still runs under `just test-one`); smoke tests of the Stop hook (run exactly as settings.json states it, also inside a parent repository and in a worktree) and of `.githooks/pre-commit` |
 | `lock` | the D-TL-15 behaviour above |
 | `resolve` | `cargo metadata`, then `cargo deny check bans licenses sources` |
-| `abort` | (both tiers) generation must fail and print the offending value |
+| `sources` | (both tiers) generation from every value source at once, then the static checks against `SOURCES_EXPECT` |
+| `abort` | (both tiers) generation must fail and print the expected phrase after its `Error` line |
 
 Bevy rows only render, except the one `p` row that `MATRIX_BEVY_BUILD=1` compiles. Rows that run
 cargo are generated with `-d rust_toolchain=stable` locally, so the 1.99.0 pin is never downloaded;
@@ -64,12 +70,15 @@ render rows keep their own value, so the pin itself is still rendered and checke
 behind; LF only; no trailing whitespace or blank-line runs in rendered files; every template file
 lands where post.rhai puts it and verbatim files are byte-identical to their source; no stray
 files; strict JSON and TOML; the exact lint tables of D-TL-05; manifest shape, licence and Bevy
-deltas; the justfile's recipes and its variables with and without `CI`; every permission rule,
-its PowerShell mirror and the commit rule's list; the Stop hook; AGENTS.md's 120-line budget, its
-sections and option-dependent text; every `just` recipe a document, skill, rule or workflow names;
-ci.yml pins and triggers; ADR 0001's `[values]` block. After the rows, every settings.json goes
-through Windows PowerShell 5.1's strict `ConvertFrom-Json` (on Windows) and, with `MATRIX_SCHEMA`
-set, through `scripts/check_schema.py` against the published schema.
+deltas; nextest's `ci` profile; the justfile's recipes, its `[env]` attributes and its variables
+with and without `CI`; every permission rule, its PowerShell mirror, the option-dependent allow
+and ask pairs and the commit rule's list; the Stop hook; AGENTS.md's 120-line budget, its sections
+and option-dependent text (step 2's first-commit stop and `dev` rule among them); every `just`
+recipe a document, skill, rule or workflow names; ci.yml pins, triggers, concurrency group and job
+timeouts, and the generated README's install line against those pins; ADR 0001's `[values]`
+block. After the rows, every settings.json goes through Windows PowerShell 5.1's strict
+`ConvertFrom-Json` (on Windows) and, with `MATRIX_SCHEMA` set, through `scripts/check_schema.py`
+against the published schema.
 
 A check is only trusted once it has been seen failing. When adding one, break a copy of a
 generated project in the way the check describes and confirm it fails.
@@ -88,8 +97,11 @@ generated project in the way the check describes and confirm it fails.
 | `PYTHON` | first of `python3`, `python` with tomllib | the interpreter for the scripts |
 
 The script also fixes `CARGO_NAME` and `CARGO_EMAIL` (deterministic authors), unsets
-`RUSTUP_TOOLCHAIN` (it would override every project's pin) and `CI` (rows set it themselves), and
-shares one short `CARGO_TARGET_DIR` (Windows linking fails past 260 characters).
+`RUSTUP_TOOLCHAIN` (it would override every project's pin), `CI` (rows set it themselves),
+`CARGO_GENERATE_TEMPLATE_VALUES_FILE` and every `CARGO_GENERATE_VALUE_*` variable, passes an empty
+`--config` to every generation so the maintainer's own `~/.cargo/cargo-generate.toml` cannot change
+a row (the `v01` row sets its sources per command), and shares one short `CARGO_TARGET_DIR`
+(Windows linking fails past 260 characters).
 
 To debug one row: `MATRIX_FILTER='^w05' MATRIX_OUT=C:/Users/<you>/AppData/Local/Temp/mx just
 matrix-full`, then read `logs/<row>.*.log` and the project beside it. `just preview <name> -d
@@ -174,7 +186,9 @@ Cell rules:
 ### Records
 
 One file per area, a level-2 heading per decision, then the eight fields of D-DL-02, each a list
-item starting with the bold field name. A field may continue on lines indented by two spaces.
+item starting with the bold field name. A field may continue on lines indented by two spaces. Word
+each claim in Why by the strength of its evidence, with the marks the area file explains at its
+top (D-DL-06).
 
 ```markdown
 # Workflow decisions (WF)
@@ -226,8 +240,9 @@ combination) needs generated projects, so check_project.py runs it on every matr
 - `bevy`: weekly and on request, one Bevy row compiled on Ubuntu with the system libraries.
 
 Actions are pinned to full commit SHAs with a `# vX.Y.Z` comment, checkout keeps no credentials,
-and no job has secrets or write permissions. The tool versions in its `TOOLS` line are the same as
-those the payload's ci.yml installs.
+and no job has secrets or write permissions. The concurrency group holds the event as well as the
+ref, so a push to the default branch cannot cancel the weekly run (D-CG-17). The tool versions in
+its `TOOLS` line are the same as those the payload's ci.yml installs.
 
 ## Release checklist
 
@@ -240,8 +255,10 @@ the tag and pushing are the user's actions.
    unless the edition changes (D-TL-02).
 2. Lints on the new toolchain. Generate a project of each kind and run `just lint`; an
    `unknown lint` or `renamed lint` warning means the D-TL-05 tables (and `expected_lints` in
-   check_project.py) need the new name. Once the local toolchain and the floor are both 1.97 or
-   later, consider replacing the justfile's RUSTDOCFLAGS export with `CARGO_BUILD_WARNINGS` (D-TL-12).
+   check_project.py) need the new name; the gate recipes' `CARGO_BUILD_WARNINGS=deny` already
+   turns such a warning into a failure. Once the local toolchain and every supported floor are
+   1.97 or later, drop the justfile's `RUSTDOCFLAGS` export, which the gate recipes' setting then
+   covers (D-TL-12).
 3. Bevy (D-TL-28). `cargo info bevy` gives the newest release; read its migration guide. Change
    `bevy = "0.19"` in template/Cargo.toml.liquid. Check against the new release's Cargo.toml that
    the `dev` feature's names (`dynamic_linking`, `bevy_dev_tools`, `track_location`, in both
@@ -258,10 +275,13 @@ the tag and pushing are the user's actions.
    as Swatinem/rust-cache uses). Write the commit SHA and the `# vX.Y.Z` comment. Never type or
    guess a SHA.
 5. Tool pins: `just`, `cargo-nextest` and `cargo-deny` in both install-action steps of the
-   payload's ci.yml (the `verify` and `advisories` jobs) and in the `TOOLS` line of
-   template-ci.yml, the same versions everywhere and equal to the versions installed locally, each
-   present in install-action's manifests. Dependabot does not update these strings. After a
-   cargo-deny minor or major bump, run `cargo deny check` against deny.toml.
+   payload's ci.yml (the `verify` and `advisories` jobs), in the `cargo install` line of
+   template/README.md.liquid's Getting started, in the root README's Prerequisites table and in
+   the `TOOLS` line of template-ci.yml, the same versions everywhere and equal to the versions
+   installed locally, each present in install-action's manifests. Dependabot does not update these
+   strings; check_project.py fails a generated README whose versions differ from its ci.yml. After
+   a cargo-deny minor or major bump, run `cargo deny check` against deny.toml and `just deny` in a
+   generated project, which catches a removed flag such as `--hide-inclusion-graph` (D-TL-18).
 6. cargo-generate: when raising `cargo_generate_version`, raise the floor job in template-ci.yml
    with it.
 7. Run `just check-decisions` and `just matrix-full` (ask first on a shared machine), and look at
@@ -269,7 +289,8 @@ the tag and pushing are the user's actions.
 8. Interactive check, in a real terminal: `cargo generate --path template --name try-it` outside
    the repository. The four prompts appear in order with their defaults preselected, `customize =
    true` reveals the nine advanced prompts, and with the favorite from the README installed, the
-   values it pins are not asked.
+   values it pins are not asked (the favorite clones the checkout's last commit, so it shows the
+   committed template, D-CG-02).
 9. `const TEMPLATE_VERSION` in template/pre.rhai. In CHANGELOG.md, rename `## [Unreleased]` to
    `## [X.Y.Z] - YYYY-MM-DD` and open a new empty `## [Unreleased]` above it. Every record changed
    by the release gets the new version and date in its Status.

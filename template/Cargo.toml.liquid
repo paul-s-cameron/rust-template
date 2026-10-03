@@ -23,14 +23,16 @@ edition = "2024"  # D-TL-03
 {%- if kind == "lib" %}
 # D-TL-02: the oldest Rust this library supports{% if ci != "none" and msrv_job == "on" %}; the CI msrv job checks it{% endif %}.
 {%- elsif kind == "bevy" %}
-# D-TL-02: the pinned toolchain's major.minor; for a channel pin such as stable, which has no
-# number, the rust-version of the Bevy release below, the oldest Rust that can build the game.
-# Nobody builds a game with an older compiler, and a lower value would only make Cargo choose
-# older dependencies.
+# D-TL-02: the pinned toolchain's major.minor; raise it in the same change whenever
+# rust-toolchain.toml's version changes (Dependabot does not touch this file). For a channel pin
+# such as stable, which has no number, the rust-version of the Bevy release below, the oldest Rust
+# that can build the game. Nobody builds a game with an older compiler, and a lower value would
+# only make Cargo choose older dependencies.
 {%- else %}
-# D-TL-02: the pinned toolchain's major.minor; for a channel pin such as stable, which has no
-# number, 1.85, the edition-2024 floor. Nobody builds an application with an older compiler, and
-# a lower value would only make Cargo choose older dependencies.
+# D-TL-02: the pinned toolchain's major.minor; raise it in the same change whenever
+# rust-toolchain.toml's version changes (Dependabot does not touch this file). For a channel pin
+# such as stable, which has no number, 1.85, the edition-2024 floor. Nobody builds an application
+# with an older compiler, and a lower value would only make Cargo choose older dependencies.
 {%- endif %}
 rust-version = "{{rust_version}}"
 {%- if license == "proprietary" %}
@@ -59,8 +61,8 @@ bevy = "0.19"
 dev = ["bevy/dynamic_linking", "bevy/bevy_dev_tools", "bevy/track_location"]
 {%- endif %}
 
-# D-TL-04: lints warn here and are denied only at the gate (`just lint`), so an exploratory build
-# or a toolchain bump never stops on a warning. Silence a lint at its site with
+# D-TL-04: lints warn here and are denied only at the gate (`just lint`, `test` and `doc`), so an
+# exploratory build or a toolchain bump never stops on a warning. Silence a lint at its site with
 # #[expect(lint, reason = "...")], never #[allow].
 [{{lints}}.rust]
 {%- if unsafe_policy == "deny" %}
@@ -105,7 +107,7 @@ enum_glob_use = "warn"
 dbg_macro = "warn"
 todo = "warn"
 unimplemented = "warn"
-unwrap_used = "warn"  # D-TL-08: allowed inside #[test] functions (clippy.toml)
+unwrap_used = "warn"  # D-TL-08: allowed in #[test] functions and #[cfg(test)] code (clippy.toml)
 print_stdout = "warn"  # D-TL-09: a binary that prints opts out at its crate root
 print_stderr = "warn"
 exit = "warn"

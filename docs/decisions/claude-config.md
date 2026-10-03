@@ -179,13 +179,15 @@ design call without outside evidence.
 ## D-CC-05 Project verify skill
 - **Decision:** Every project ships a model-invocable `verify` skill at the repository root, with no
   `allowed-tools`. In order it: reuses the `Verified:` line of a green run in the same session
-  when `git status --short` and `git diff --stat` show no change since; formats with `just fmt`,
+  when nothing changed since (no edit of the agent's, and `git status --short` lists the same
+  files); formats with `just fmt`,
   unless the user has uncommitted `.rs` changes, in which case it runs `just fmt-check` first and
   asks before reformatting their files (declined: `rustfmt --edition 2024` on the agent's own
   files, then the gate's other recipes one by one); runs `just verify`, with long output
   redirected once to `target/verify.log` after the first build has created target/ (a PowerShell
   5.1 log starting with a `NativeCommandError` block is not a failure); attributes failures by the
-  baseline of workflow step 2; checks behaviour by following a recorded
+  baseline of workflow step 2, and runs the recipes after a failure that baseline recorded on
+  their own, since `just verify` stops there; checks behaviour by following a recorded
   `.claude/skills/run-<name>/` skill when one exists, after asking the user, and otherwise reports
   that behaviour was not run; and reports one `Verified:` line, with tests and doctests counted
   separately, which also goes into the commit message after the body and before any trailers.

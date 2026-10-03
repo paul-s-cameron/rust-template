@@ -8,23 +8,27 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-  # D-TL-18: weekly, so new advisories surface even when nothing is pushed. Only the advisories
-  # job runs on this trigger.
+  # D-TL-18: weekly, so a new advisory fails a run and notifies even when nothing is pushed. Only
+  # the advisories job runs on this trigger.
   schedule:
     - cron: "17 6 * * 1"
 
 permissions:
   contents: read
 
-# A newer push to the same branch or pull request cancels the run it supersedes.
+# D-TL-24: a newer push to the same branch, or a newer pull request update, cancels the run it
+# supersedes. The event is part of the group, so a weekly or manual run on the default branch and a
+# push to it never cancel each other (the scheduled run skips verify, so a cancelled push run would
+# leave that commit unverified).
 concurrency:
-  group: {% raw %}${{ github.workflow }}-${{ github.ref }}{% endraw %}
+  group: {% raw %}${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}{% endraw %}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
-  # D-TL-12: denies warnings on Cargo 1.97 and later, nextest builds included; `just lint` and
-  # `just doc` deny them on any toolchain.
+  # D-TL-12: denies warnings on Cargo 1.97 and later, nextest and doctest builds included. The
+  # justfile's lint, test and doc recipes set the same, so local and CI runs match; the msrv job's
+  # direct cargo command relies on this line.
   CARGO_BUILD_WARNINGS: deny
   # D-TL-16: the `ci` profile in .config/nextest.toml.
   NEXTEST_PROFILE: ci
@@ -33,10 +37,9 @@ env:
 jobs:
   verify:
     if: github.event_name != 'schedule'
-{%- if kind == "bevy" %}
-    # D-TL-28: a cold Bevy build takes many minutes; this only stops a hung job.
-    timeout-minutes: 40
-{%- endif %}
+    # D-TL-24: ends a hung job (GitHub's default is 360 minutes); D-TL-28: a cold Bevy build needs
+    # longer.
+    timeout-minutes: {% if kind == "bevy" %}40{% else %}30{% endif %}
     strategy:
       fail-fast: false
       matrix:
@@ -59,23 +62,30 @@ jobs:
           sudo apt-get install --yes --no-install-recommends \
             libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
 {%- endif %}
-      # Only the default branch writes the cache; other branches and pull requests read it, so
-      # they cannot poison it.
+      # D-TL-24: only the default branch saves the cache; other branches and pull requests restore
+      # it. This is not a poisoning guard (GitHub already keeps branch and pull-request caches out
+      # of the default branch's scope). It stops each branch or pull request that changes
+      # dependencies from storing its own full copy, which would evict the default branch's cache
+      # under the repository's cache limit. Cost: such a branch rebuilds its changed dependencies
+      # on every push.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: {% raw %}${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}{% endraw %}
-      # D-TL-24: the tools are pinned like the actions. Dependabot does not bump these versions;
-      # change them together with the versions installed locally (`just doctor`).
+      # D-TL-24, D-TL-29: the tools are pinned like the actions. Dependabot does not bump these
+      # versions; change them together with the install line in README.md's Getting started and the
+      # versions installed locally (`just doctor`).
       - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0 # v2.87.22
         with:
           tool: just@1.58.0,cargo-nextest@0.9.137,cargo-deny@0.19.8
       - run: just verify
 
-  # D-TL-18: advisories never block. A new RustSec advisory would otherwise turn every unrelated
-  # change red; a failure here marks the job, while the run as a whole still passes.
+  # D-TL-18: on pushes and pull requests advisories never block: a new RustSec advisory would
+  # otherwise turn every unrelated change red, so a failure marks the job while the run passes. On
+  # the weekly run a failure fails the run, so GitHub notifies.
   advisories:
     runs-on: ubuntu-latest
-    continue-on-error: true
+    timeout-minutes: 10
+    continue-on-error: {% raw %}${{ github.event_name != 'schedule' }}{% endraw %}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,9 +102,7 @@ jobs:
   # job covers users who build the crate with an older compiler.
   msrv:
     if: github.event_name != 'schedule'
-{%- if kind == "bevy" %}
-    timeout-minutes: 40
-{%- endif %}
+    timeout-minutes: {% if kind == "bevy" %}40{% else %}20{% endif %}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

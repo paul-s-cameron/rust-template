@@ -56,11 +56,17 @@ these rules; this file has the detail.
 - Property tests (proptest): commit `proptest-regressions/`.
 
 ## Dependencies
-- Prefer std and the existing dependencies. Before proposing a new one, check maintenance (a recent
-  release), adoption, licence (cargo-deny), advisories, MSRV, transitive count (`cargo tree`) and
-  duplicates. Adding one needs the user's go-ahead.
+- Prefer std and the existing dependencies. Before proposing a new one, record without changing
+  the manifest: maintenance (a recent release) and adoption (crates.io or lib.rs); licence and MSRV
+  (`cargo info <crate>`); advisories (rustsec.org/packages/<crate>.html); the approximate size of
+  its dependency tree (lib.rs). Adding one needs the user's go-ahead.
 - Add it with `cargo add`, so the version comes from the registry, then read the docs of that
   version.
+- After `cargo add`, and before any code uses the crate, check what it brought into this project:
+  `cargo tree -e normal` (what gets built), `cargo tree -d` and `just deny` (duplicates, licences,
+  bans, sources), and `just audit` (advisories across the new tree). Record the result in the
+  plan's Progress section. If it contradicts what the plan approved (an advisory, a rejected
+  licence, a much larger tree or new duplicates of a heavy crate), stop and ask before going on.
 - Workspace: declare versions once in `[workspace.dependencies]`. A member that uses
   `workspace = true` can't override `default-features`; set it in the workspace table.
 - Features are additive; optional dependencies use `dep:`.

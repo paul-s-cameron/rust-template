@@ -2,6 +2,10 @@
 # as a reviewed bump (Dependabot proposes it) instead of breaking the build on their release day.
 # `just setup` installs it. rust-analyzer is listed because its rustup proxy, which editors and the
 # Claude Code LSP plugin run, follows this file.
+{%- if kind != "lib" %}
+# D-TL-02: when the channel is a version number, raise Cargo.toml's rust-version to its major.minor
+# in the same change, because Clippy reads rust-version as the MSRV.
+{%- endif %}
 [toolchain]
 channel = "{{rust_toolchain}}"
 profile = "minimal"

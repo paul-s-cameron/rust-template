@@ -3,6 +3,8 @@
 //
 // file::rename does not create parent directories, file::delete ignores a missing path, and
 // file::listdir returns absolute paths.
+//
+// D-MO-02: no step converts module files between styles; the skeleton has no module with children.
 
 // 1. D-CG-10: one source tree serves both layouts. In the workspace layout the package's targets
 //    move into crates/<name>/, which already exists because the member manifest ships in the

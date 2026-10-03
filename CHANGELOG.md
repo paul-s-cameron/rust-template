@@ -32,7 +32,10 @@ The first release, to be tagged `v0.1.0`.
   recording every option value.
 - The Bevy kind: the bevy dependency, a `dev` feature for dynamic linking, Bevy build profiles,
   the measured lint delta and the CI system libraries.
-- Maintainer tooling: the test matrix (`just matrix`, `just matrix-full`) with its row generator
-  and static checker, `just check-decisions`, template CI on Linux and Windows at the oldest and
-  newest supported cargo-generate, a maintainer `verify` skill, and docs/maintaining.md with the
-  release checklist and the adherence protocol.
+- Validation at generation: names that are not valid crate names, and toolchain pins or
+  `rust_version` values below the edition-2024 or Bevy floor, abort with a message that names
+  them.
+- Maintainer tooling: the test matrix (`just matrix`, `just matrix-full`) with its row generator,
+  static checker, value-source row and ADR 0001 replay, `just check-decisions`, template CI on
+  Linux and Windows at the oldest and newest supported cargo-generate, a maintainer `verify`
+  skill, and docs/maintaining.md with the release checklist and the adherence protocol.

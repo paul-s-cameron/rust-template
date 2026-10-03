@@ -17,7 +17,7 @@ default:
     @just --list
 
 # D-CG-16. Each recipe's last comment line is its `just --list` description.
-# Render every matrix row and run the static checks (under a minute)
+# Render every matrix row and run the static checks (about a minute)
 matrix:
     bash test-matrix.sh render
 

@@ -13,8 +13,10 @@ on:
 permissions:
   contents: read # D-TL-24: no job needs more
 
+# D-CG-17: the event is part of the group, so a push to the default branch cannot cancel the weekly
+# or requested run, whose full floor rows and bevy job run nowhere else.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
