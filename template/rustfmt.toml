@@ -1,0 +1,4 @@
+# D-TL-11: only the style edition. A bare `rustfmt` defaults to edition 2015, so this keeps the
+# editor and `cargo fmt` in agreement. Unstable options are ignored with a warning on stable, so
+# there are none; line endings are .gitattributes' job.
+style_edition = "2024"

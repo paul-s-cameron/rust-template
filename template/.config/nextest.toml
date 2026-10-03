@@ -1,0 +1,7 @@
+# D-TL-16: CI selects this profile with NEXTEST_PROFILE=ci. There is no nextest-version key: its
+# `recommended` form prints a notice on every run with an older local nextest.
+[profile.ci]
+# Report every failing test in one run instead of stopping at the first.
+fail-fast = false
+# Show each failure as it happens and again at the end of the log, where it is easy to find.
+failure-output = "immediate-final"

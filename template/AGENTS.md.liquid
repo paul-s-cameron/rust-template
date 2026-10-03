@@ -1,0 +1,131 @@
+# {{project-name}}
+<!-- Canonical instructions for every coding agent; Claude Code reads them through CLAUDE.md.
+Budget: at most 120 rendered lines (template CI checks it) and about 3k tokens. Add a line only when
+an agent got something wrong twice or a review caught it; prefer a lint, test, permission rule or
+`just` recipe over prose. Claude Code strips block comments like this one, other agents read them,
+so keep them short. IDs point to the rust-template decision records.
+D-AG-01, D-AG-02, D-AG-03, D-AG-05, D-AG-10 -->
+
+TODO(owner): one to three sentences on what this project is and who it is for.
+
+## Commands
+<!-- D-TL-13, D-TL-14, D-WF-05 -->
+- `just verify` is the definition of done: format check, clippy with warnings denied, nextest and doctests, rustdoc with warnings denied, cargo-deny.{% if ci != "none" %} CI runs the same recipe.{% endif %}
+- While iterating: `just fmt`, `just lint`, `just test`, `just test-one <filter>`, `just doc`. `just doctor` prints the tool versions.
+- Narrow first: `cargo nextest run -p <crate> <filter>`; widen when a change crosses crates.
+- Run one cargo command at a time. Don't build `--release` or run `cargo clean` unless asked.
+- Redirect long output once to `target/<name>.log` and read that file instead of re-running the command.
+{%- if layout == "workspace" %}
+- New crate: `cargo new crates/<name> --lib`, then confirm its Cargo.toml has `[lints] workspace = true`. Follow the existing crates' name casing.
+{%- endif %}
+
+## How every task runs
+<!-- D-WF-01, D-WF-02, D-WF-03, D-WF-08, D-WF-09, D-WF-10, D-WF-11, D-WF-12, D-WF-13 -->
+Before any task that changes the repository, state its tier in one line, for example "T1: fix the off-by-one in `parse_header`". If two tiers fit, take the higher.
+
+| Tier | Signals | Steps |
+|---|---|---|
+| T0 trivial | one file, no behaviour change, the diff fits in one sentence | 2, 6, 8, 10, 11 |
+| T1 small | about 3 files or fewer, approach obvious, no new dependency or `pub` API | 1-3, 5-8, 10, 11 |
+| T2 feature | several files, real design choices, a new dependency or `pub` API, or a bug of unclear cause | all |
+| T3 architecture | crate layout, data formats, breaking API, cross-cutting refactor | all; step 3 adds options and an ADR |
+
+1. Intake: restate the goal and your assumptions. Ask (at most three questions, batched) only when readings lead to materially different work, an action is irreversible, or a recorded decision would change; otherwise state the assumption and proceed.
+2. Orient: run `git status` and leave changes that aren't yours alone; read the code you will touch and the ADRs for its area; note which checks already fail.
+3. Plan: T1, 3-6 lines in chat. T2/T3, a plan file `docs/plans/YYYY-MM-DD-<slug>.md` (template in docs/dev/workflow.md), then stop until the user approves it. T3 first offers 2-3 options and records the user's choice in an ADR.
+4. Prepare: {% if branch_model == "feature" %}create a `feat/<slug>` branch from the current branch.{% elsif branch_model == "dev" %}switch to the `dev` branch, creating it from the default branch if it doesn't exist.{% elsif branch_model == "trunk" %}stay on the default branch; make other branches only when the user asks.{% endif %}
+5. Red: for new behaviour or a bug fix, first write a test and see it fail for the expected reason. Skip this for docs, config and pure refactors.
+6. Green: make the smallest change that passes.
+7. Tidy: refactor only code you touched; structural changes (moves, renames, extractions) get their own commit.
+8. Verify: run `just verify` (T0: the narrowest check that covers the change) and read the output; a failure that step 2 didn't record is yours. Sum up the result in one `Verified:` line.
+9. Review (T2/T3): a reviewer that didn't write the code checks the diff against the plan; fix Critical and Important findings, list Minor ones for the user.
+10. Commit: {% if commit_policy == "ask" %}when a unit is finished and verified, propose the commit message and wait for the user's go-ahead.{% elsif commit_policy == "per-feature" %}commit each finished, verified unit (one logical change, `just verify` green) without asking.{% elsif commit_policy == "never" %}don't commit; leave the changes in the working tree and suggest a commit message in the report.{% endif %}{% if commit_policy != "never" %}{% if branch_model == "feature" %} On the default branch, make a short-lived branch before the first commit.{% elsif branch_model == "dev" %} Commit only on `dev`, never on the default branch; the user merges `dev` into it.{% elsif branch_model == "trunk" %} Commit directly on the default branch.{% endif %}{% endif %}
+    {% if commit_style == "plain" %}Message: an imperative summary of at most 72 characters with an optional `area:` prefix, a body that says why, then the `Verified:` line{% elsif commit_style == "conventional" %}Message: Conventional Commits (`type(scope): summary`), a body that says why, then the `Verified:` line{% endif %} (docs/dev/workflow.md §6). Never push, merge or open a PR unless asked.
+11. Report and record: outcome first; what you ran with its result, and what you didn't run; deviations from the plan; follow-ups. Update the plan's Progress section, and CHANGELOG `[Unreleased]` for user-visible changes.
+
+Stop, say why and re-tier when more files are involved than expected, a new dependency or `pub` item appears, the same fix fails twice, or the tests contradict the request.
+
+## Done means
+<!-- D-WF-05, D-WF-06, D-TL-15 -->
+- `just verify` passes (T0: the narrowest check that covers the change), and `Cargo.lock` changes made by cargo are part of the change{% if ci != "none" %} (CI builds with `--locked`){% endif %}.
+- New behaviour and every fixed bug have a test; no test was weakened, ignored or deleted.
+- The diff holds only the task: no debris, no new `#[allow]`; each new `#[expect]` is named in the report.
+{%- if kind == "app" %}
+- After changes to wiring or startup, the real binary had a bounded smoke run (ask first if it opens a window or uses the GPU); green checks don't prove it starts.
+{%- elsif kind == "bevy" %}
+- After changes to plugins, wiring or startup, the app had a bounded smoke run once the user agreed to it; green checks don't prove it starts.
+{%- endif %}
+- Feature combinations that `just verify` doesn't build (justfile `lint_features`, `test_features`) are listed under Known-broken, never reported as checked.
+- The report says exactly what was and wasn't run.
+
+## Conduct
+<!-- D-WF-07, D-WF-14, D-AG-04 -->
+- Fix the code, not the check: never delete, `#[ignore]`, loosen or rewrite a failing test, add input-specific or `cfg!(test)` branches, or bulk-accept snapshots. If a test looks wrong, stop and show why.
+- Never edit lint, format, deny, toolchain or CI config to get a check passing. A needed suppression is `#[expect(lint, reason = "...")]` at the narrowest scope, named in the report.
+- Stay in scope: do what was asked and report other problems instead of fixing them; no drive-by refactors or reformatting.
+- Build the simplest thing that works: no traits, generics or layers with a single user, no unrequested options, no handling for cases that cannot happen. Validate input at boundaries.
+- Two strikes: when a problem survives two fix attempts, stop patching, return to the last good state, find the root cause and bring the user options.
+- Read before claiming: open the code, and for a crate the docs of the version in Cargo.lock, before saying how it works.
+- Edit with small, exact edits on freshly read text, never through the shell (sed, scripts, heredocs, redirection). Write a whole file only when it is new or you said so first.
+- Follow recorded decisions (docs/decisions/, this file). Disagree once, with reasons; then follow them or propose a superseding ADR.
+- Report honestly: never present partial or unverified work as done, and name what you could not run.
+- Leave it clean: no `dbg!`, debug prints, commented-out code or stray files. Every change ends committed, or listed with its next step in the report or plan.
+- When a mistake recurs or something behaves surprisingly, propose a one-line entry for Gotchas below; the user decides.
+
+## Rust
+<!-- D-MO-01, D-MO-03, D-MO-04, D-MO-07, D-MO-09, D-TL-04, D-TL-07, D-TL-10, D-WF-06 -->
+- Errors: libraries return typed errors (thiserror) that carry what a caller needs to act on; binaries use anyhow with `.context(...)` at each layer. Adding either crate is a dependency decision. Panic only for bugs; an `expect` message says why failure is impossible.
+{%- if module_style == "self_named" %}
+- Module files: a module with children is `foo.rs` plus `foo/`, never `foo/mod.rs` (clippy `mod_module_files`). To convert one, `git mv foo/mod.rs foo.rs` (rust-analyzer assist `move_from_mod_rs`).
+{%- elsif module_style == "mod_rs" %}
+- Module files: a module with children is `foo/mod.rs`, a leaf is `foo.rs` (clippy `self_named_module_files`). To give a leaf children, create `foo/` and `git mv foo.rs foo/mod.rs` (rust-analyzer assist `move_to_mod_rs`).
+{%- endif %}
+- Modules: one concept each, named for the domain, never `utils`, `helpers`, `common`, `misc`, `types` or `manager`. Past about 500 lines look for a seam; past about 1000, split the file or justify it in its `//!` docs. Read docs/dev/rust-conventions.md before adding a module folder, crate or dependency.
+- Visibility: private or `pub(crate)` by default. New `pub` items, re-exports and crates are API decisions (T2 or higher).
+{%- if kind != "lib" %}
+- `main.rs` stays thin: it calls the library by crate name and never declares `mod`.
+{%- endif %}
+- Comments and docs explain why and state invariants, errors and panics. Describe the code as it is, never its history or this conversation.
+- Tests check behaviour and would fail if the implementation were wrong; they are deterministic (seeded randomness, injected clock, no network).
+- `#[cfg]` and features switch whole modules{% if kind == "bevy" %} or `add_plugins` calls{% endif %}, never a lone `use` line.
+{%- if layout == "workspace" %}
+- Lints live only in `[workspace.lints]`. A per-crate delta is a crate-root `#![expect(lint, reason = "...")]` (or `deny`), repeated in that crate's examples, tests and benches, which are separate crate roots.
+{%- endif %}
+{%- if unsafe_policy == "deny" %}
+- `unsafe` needs the user's go-ahead, then `#[expect(unsafe_code, reason = "...")]` on the smallest item and a `// SAFETY:` comment on every block.
+{%- endif %}
+{%- if kind == "bevy" %}
+
+## Bevy
+<!-- D-TL-28, D-TL-06 -->
+- Each feature module has a `pub(super) fn plugin(app: &mut App)` that registers its systems and resources; the parent adds it with `app.add_plugins(module::plugin)`.
+- Systems take `Res`, `Query` and other system parameters by value; the lint set already allows the clippy noise this causes.
+- Launch the app (`cargo run`, `just dev`) only after the user agrees: a GPU run takes the screen. `just dev` adds dynamic linking and Bevy's dev tools.
+{%- endif %}
+
+## Boundaries
+<!-- D-CC-02, D-WF-17 -->
+- Ask first: adding, removing or upgrading dependencies; changing public API, MSRV or edition; editing CI, lint, format, deny or toolchain config or the justfile; deleting files you didn't create; running the app; pushing.
+- Never: hand-edit generated files (`Cargo.lock`, `@generated` files, snapshots), regenerate and review them instead; read, print or commit secrets; force-push or rewrite pushed history; skip git hooks.
+
+## Where to look
+<!-- D-AG-06, D-AG-08, D-WF-04 -->
+- docs/dev/workflow.md: tier examples, step detail, plan and ADR templates, review, commit messages. Read it before any T2/T3 task.
+- docs/dev/rust-conventions.md: errors, API, docs, tests, dependencies, modules, crates. Read it before adding a module folder, crate or dependency.
+- docs/decisions/: ADRs; 0001 records the template options. Read the ADRs for an area before changing its design.
+- docs/plans/: active plans; finished or abandoned ones move to docs/plans/done/.
+- Durable rules, plans and decisions live in this repository (this file and docs/), not in an agent's personal memory.
+{%- if layout == "workspace" %}
+
+## Crates
+<!-- D-AG-07: one line per crate with its job and its invariants (for example "no I/O"); not a tree. -->
+- `{{project-name}}`: TODO(owner): its job and invariants.
+{%- endif %}
+
+## Known-broken (not gated)
+<!-- D-WF-06: one line per feature or target that `just verify` doesn't build, with the trigger for re-gating it. -->
+None yet.
+
+## Gotchas
+<!-- D-AG-04: one line each, proposed by an agent after a repeated mistake and approved by the user. Prune when this file nears 120 lines. -->
+None yet.

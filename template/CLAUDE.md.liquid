@@ -1,0 +1,18 @@
+@AGENTS.md
+
+## Claude Code
+<!-- Claude-only mechanics; tool-neutral rules belong in AGENTS.md. At most 20 lines.
+D-AG-01, D-AG-02, D-AG-08, D-CC-04, D-CC-05, D-CC-06, D-CC-07, D-CC-08, D-CC-10, D-CC-11, D-WF-14 -->
+- Step 8 is the `verify` skill: it runs `just fmt`, then `just verify`, and prints the `Verified:` line. Claude Code's built-in commit instructions also call for it before each commit.
+- T2/T3 work may start with `/feature <goal>`; without it, follow docs/dev/workflow.md the same way. Plan mode is for exploring; the approved plan is the file in docs/plans/.
+- Review (step 9): run the `code-review` skill on the branch diff, or give a fresh general-purpose subagent the plan path, the base commit and the diff.
+- Build each Edit's `old_string` from a fresh Read or the latest "changed on disk" notice, never from memory, above all after `cargo fmt`, `cargo clippy --fix` or code generation. If an Edit fails, re-read; never fall back to a script or a whole-file Write.
+- Don't run `cargo fmt` between dependent edits; `verify` formats.
+- rust-analyzer reports diagnostics after each edit; clear them before stacking more edits.
+{%- if stop_hook == "fmt" %}
+- A Stop hook runs `cargo fmt --all` when you end a turn; edit those files next from the text in the change notice or a fresh Read.
+{%- elsif stop_hook == "check" %}
+- A Stop hook formats and runs `cargo check` when a turn that changed Rust files ends, and blocks the end of the turn while the check fails: fix what it reports. In step 5, stub a missing item with `todo!()` so the red test compiles and fails when run.
+{%- endif %}
+- When compacting, keep the tier, the plan path and current step, the files changed, failing test names and the last `just verify` result.
+- Propose project rules as AGENTS.md Gotchas, not as auto memory, which stays on this machine.

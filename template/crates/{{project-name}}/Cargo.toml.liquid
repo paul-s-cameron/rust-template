@@ -1,0 +1,29 @@
+# D-MO-06: every field below is inherited from the root's [workspace.package];
+# `cargo new crates/<name> --lib` writes the same lines for a new crate.
+[package]
+name = "{{project-name}}"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+{%- if license == "Prosperity-3.0.0" %}
+license-file.workspace = true
+{%- elsif license != "proprietary" %}
+license.workspace = true
+{%- endif %}
+publish.workspace = true
+
+[dependencies]
+{%- if kind == "bevy" %}
+bevy.workspace = true
+
+# D-TL-28: fast incremental builds while developing: Bevy as a dylib, plus its dev tools. It is
+# not in `default`, so a plain `cargo build --release` never ships a binary that needs
+# libbevy_dylib. `just dev` runs the game with it.
+[features]
+dev = ["bevy/dynamic_linking", "bevy/bevy_dev_tools", "bevy/track_location"]
+{%- endif %}
+
+# D-TL-04: a member only inherits. Cargo rejects member lint tables next to `workspace = true`,
+# so a per-crate delta is a crate-root #![expect(...)] or #![deny(...)] attribute.
+[lints]
+workspace = true

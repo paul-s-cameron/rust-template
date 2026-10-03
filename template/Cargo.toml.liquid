@@ -1,0 +1,165 @@
+{%- if layout == "workspace" -%}
+{%- assign lints = "workspace.lints" -%}
+# D-MO-06: a virtual workspace root. Every crate lives in crates/<name>; make one with
+# `cargo new crates/<name> --lib`, which writes the inheritance lines by itself.
+[workspace]
+# D-TL-03: without this line a virtual workspace falls back to resolver 1, even on edition 2024.
+resolver = "3"
+members = ["crates/*"]
+# D-TL-33: default-members stays unset, so plain cargo commands cover every crate. Set it only
+# when a heavy crate (a Bevy app, a simulator) slows down work on light ones; every recipe passes
+# --workspace either way.
+# default-members = ["crates/<light-crate>"]
+
+# Members inherit these fields with `<field>.workspace = true`.
+[workspace.package]
+{%- else -%}
+{%- assign lints = "lints" -%}
+[package]
+name = "{{project-name}}"
+{%- endif %}
+version = "0.1.0"
+edition = "2024"  # D-TL-03
+{%- if kind == "lib" %}
+# D-TL-02: the oldest Rust this library supports{% if ci != "none" and msrv_job == "on" %}; the CI msrv job checks it{% endif %}.
+{%- elsif kind == "bevy" %}
+# D-TL-02: the pinned toolchain's major.minor; for a channel pin such as stable, which has no
+# number, the rust-version of the Bevy release below, the oldest Rust that can build the game.
+# Nobody builds a game with an older compiler, and a lower value would only make Cargo choose
+# older dependencies.
+{%- else %}
+# D-TL-02: the pinned toolchain's major.minor; for a channel pin such as stable, which has no
+# number, 1.85, the edition-2024 floor. Nobody builds an application with an older compiler, and
+# a lower value would only make Cargo choose older dependencies.
+{%- endif %}
+rust-version = "{{rust_version}}"
+{%- if license == "proprietary" %}
+# D-TL-32: no licence field and no LICENSE file: nobody else may use this code until you choose
+# a licence.
+{%- elsif license == "Prosperity-3.0.0" %}
+# D-TL-32: Prosperity-3.0.0 is not on the SPDX licence list, so Cargo gets the file instead of an
+# identifier.
+license-file = "LICENSE.md"
+{%- else %}
+license = "{{license}}"  # D-TL-32: matches the LICENSE files
+{%- endif %}
+publish = false  # D-TL-31: nothing is published by accident; change it deliberately
+
+{% if layout == "workspace" %}[workspace.dependencies]{% else %}[dependencies]{% endif %}
+{%- if kind == "bevy" %}
+# D-TL-28: the template's Bevy minor version. Read the release's migration guide before raising it.
+bevy = "0.19"
+{%- endif %}
+{%- if kind == "bevy" and layout == "single" %}
+
+# D-TL-28: fast incremental builds while developing: Bevy as a dylib, plus its dev tools. It is
+# not in `default`, so a plain `cargo build --release` never ships a binary that needs
+# libbevy_dylib. `just dev` runs the game with it.
+[features]
+dev = ["bevy/dynamic_linking", "bevy/bevy_dev_tools", "bevy/track_location"]
+{%- endif %}
+
+# D-TL-04: lints warn here and are denied only at the gate (`just lint`), so an exploratory build
+# or a toolchain bump never stops on a warning. Silence a lint at its site with
+# #[expect(lint, reason = "...")], never #[allow].
+[{{lints}}.rust]
+{%- if unsafe_policy == "deny" %}
+# D-TL-10: unsafe code needs #[expect(unsafe_code, reason = "...")] and a `// SAFETY:` comment.
+{%- else %}
+# D-TL-10: no unsafe code anywhere; allowing it later is a deliberate edit of this line.
+{%- endif %}
+unsafe_code = "{{unsafe_policy}}"
+{%- if missing_docs == "warn" %}
+missing_docs = "warn"  # D-TL-05: a library documents its public API
+{%- endif %}
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"  # D-MO-07: private or pub(crate) unless the item is real API
+unused_qualifications = "warn"
+unused_lifetimes = "warn"
+redundant_lifetimes = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }  # D-TL-04: a group needs priority -1
+{%- if kind == "bevy" %}
+# D-TL-06: Bevy system parameters (Res, Query, Commands) carry hidden lifetimes, and writing
+# `Res<'_, T>` is not idiomatic Bevy.
+elided_lifetimes_in_paths = "allow"
+{%- endif %}
+
+[{{lints}}.clippy]
+{%- if lint_profile == "strict" %}
+# D-TL-05: lint_profile = strict: the pedantic group, minus the lints that were mostly noise.
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"
+similar_names = "allow"
+too_many_lines = "allow"  # D-MO-04: file and function size is a review prompt, not a lint
+{%- if kind != "lib" %}
+missing_errors_doc = "allow"  # an application's library is internal API
+missing_panics_doc = "allow"
+{%- endif %}
+{%- else %}
+# D-TL-05: lint_profile = standard: no pedantic group; these two keep imports explicit.
+wildcard_imports = "warn"
+enum_glob_use = "warn"
+{%- endif %}
+# D-TL-05, D-TL-07: restriction lints, each tied to a known failure. expect_used stays off: an
+# `expect` message states why failure is impossible.
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"  # D-TL-08: allowed inside #[test] functions (clippy.toml)
+print_stdout = "warn"  # D-TL-09: a binary that prints opts out at its crate root
+print_stderr = "warn"
+exit = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+undocumented_unsafe_blocks = "warn"
+unused_result_ok = "warn"
+{%- if module_style == "mod_rs" %}
+self_named_module_files = "warn"  # D-MO-01: a module with children is foo/mod.rs
+{%- else %}
+mod_module_files = "warn"  # D-MO-01: a module with children is foo.rs + foo/, not foo/mod.rs
+{%- endif %}
+{%- if kind == "bevy" %}
+# D-TL-06: Bevy calls systems and injects their arguments itself; Bevy's workspace allows both.
+too_many_arguments = "allow"
+type_complexity = "allow"
+{%- if lint_profile == "strict" %}
+# D-TL-06: with pedantic on, systems take Res and Query by value, and numeric game code casts
+# freely. Where conversions matter (save formats, networking), re-enable the casts for that
+# module with #![warn(clippy::cast_possible_truncation, ...)].
+needless_pass_by_value = "allow"
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+{%- endif %}
+{%- endif %}
+{%- if kind == "bevy" %}
+
+# D-TL-28: Bevy's recommended dev profile. The game's own code compiles quickly, and the
+# dependencies are optimised, because unoptimised Bevy runs very slowly. Cargo reads profiles
+# only from the root manifest.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# D-TL-28: removes expensive debug assertions (bevy#14291).
+[profile.dev.package.wgpu-types]
+debug-assertions = false
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# D-TL-28: CI only lints and tests, so it optimises for build time: no optimisation, less debug
+# information. The justfile selects this profile when the CI variable is set.
+[profile.ci]
+inherits = "dev"
+opt-level = 0
+debug = "line-tables-only"
+codegen-units = 4
+
+[profile.ci.package."*"]
+opt-level = 0
+{%- endif %}

@@ -1,0 +1,25 @@
+{%- if kind == "bevy" -%}
+//! Game entry point. Keep it thin: the game lives in the library (src/lib.rs), where tests can
+//! build it without a window.
+
+use bevy::prelude::*;
+
+use {{crate_name}}::plugin;
+
+fn main() -> AppExit {
+    App::new().add_plugins((DefaultPlugins, plugin)).run()
+}
+{%- else -%}
+//! Command-line entry point. Keep it thin: read input, call the library, report the result. The
+//! logic lives in the library (src/lib.rs), where tests can reach it.
+#![expect(
+    clippy::print_stdout,
+    reason = "a command-line program writes its result to stdout"
+)]
+
+use {{crate_name}}::greeting;
+
+fn main() {
+    println!("{}", greeting("world"));
+}
+{%- endif %}

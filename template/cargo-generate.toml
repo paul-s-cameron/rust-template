@@ -1,0 +1,163 @@
+# cargo-generate configuration for the payload. Verified with cargo-generate 0.23.7.
+# Decision IDs (D-XX-NN) refer to the decision index in the template repository's README.
+#
+# Rules this file follows; each one is a pitfall that was hit:
+# - Placeholder names are snake_case. Rhai reads `a-b` as `a - b`, and a condition that fails to
+#   evaluate is silently false.
+# - D-CG-05: every choices list puts the default first. cargo-generate 0.23.x preselects the
+#   interactive default with a binary search over an unsorted list and falls back to the first
+#   item.
+# - D-CG-06: advanced options are strings, never bools. A --define for a placeholder that is not
+#   declared (customize = false) arrives as a string, and Liquid treats "false" as true.
+# - D-CG-06: [conditional] blocks use only the prompted placeholders. Advanced options can arrive
+#   undeclared (--define, a favorite, an environment value) and conditionals never see those, so
+#   post.rhai drops the files that belong to them.
+
+[template]
+# D-CG-03: a bare "0.23.7" is a caret requirement and would reject 0.24 and later.
+cargo_generate_version = ">=0.23.7"
+# D-CG-08: only these files go through Liquid; everything else is copied byte for byte. A new
+# file that needs a variable then leaks `{{...}}` visibly (the matrix fails), instead of a new file
+# that contains `{{` being silently rewritten. Patterns see the path after the `.liquid` suffix is
+# stripped and before post.rhai moves files, so `/src/lib.rs` covers both layouts. `crates/*`
+# must be listed because the directory name itself is templated (0.23.7 fails to copy it
+# otherwise). The licence files are rendered for their copyright and contributor lines (D-TL-32).
+include = [
+    "/Cargo.toml",
+    "/Cargo.lock",
+    "crates/*",
+    "/src/lib.rs",
+    "/src/main.rs",
+    "/tests/it/main.rs",
+    "/README.md",
+    "/AGENTS.md",
+    "/CLAUDE.md",
+    "/docs/dev/workflow.md",
+    "/docs/decisions/0001-template-baseline.md",
+    "/.claude/settings.json",
+    "/rust-toolchain.toml",
+    "/justfile",
+    "/.github/workflows/ci.yml",
+    "/LICENSE-MIT",
+    "/LICENSE-PROSPERITY.md",
+]
+
+# D-CG-04: four prompts plus the project name, asked in this order. Supplying a value in any way
+# (--define, a favorite's [values], an environment value) suppresses its prompt.
+
+# D-CG-07, D-MO-09, D-TL-28
+[placeholders.kind]
+type = "string"
+prompt = "Project kind (app = library + thin main.rs; lib = library only; bevy = Bevy game)"
+choices = ["app", "lib", "bevy"]
+default = "app"
+
+# D-MO-06
+[placeholders.layout]
+type = "string"
+prompt = "Layout (single = one package at the root; workspace = virtual root + crates/<name>)"
+choices = ["single", "workspace"]
+default = "single"
+
+# D-MO-01
+[placeholders.module_style]
+type = "string"
+prompt = "Module file style for a module with children (self_named = foo.rs + foo/; mod_rs = foo/mod.rs)"
+choices = ["self_named", "mod_rs"]
+default = "self_named"
+
+# D-CG-04
+[placeholders.customize]
+type = "bool"
+prompt = "Customize advanced options? (false = the defaults for the chosen kind)"
+default = false
+
+# D-CG-04: the advanced options, asked only when customize is true. Each defaults to the sentinel
+# "preset", which pre.rhai replaces with the value from its preset table, so the real defaults
+# exist in one place whether or not the user customizes. Do not quote default values in these
+# prompts: that would be a second copy.
+
+# D-TL-05
+[conditional.'customize'.placeholders.lint_profile]
+type = "string"
+prompt = "Clippy profile (preset = the kind's default; strict = pedantic group on)"
+choices = ["preset", "strict", "standard"]
+default = "preset"
+
+# D-TL-10
+[conditional.'customize'.placeholders.unsafe_policy]
+type = "string"
+prompt = "unsafe code (preset = the kind's default; forbid = never; deny = allowed with #[expect] + SAFETY comment)"
+choices = ["preset", "forbid", "deny"]
+default = "preset"
+
+# D-TL-32
+[conditional.'customize'.placeholders.license]
+type = "string"
+prompt = "License (preset = the kind's default; proprietary = no license field or files)"
+choices = ["preset", "proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0", "Prosperity-3.0.0"]
+default = "preset"
+
+# D-WF-10
+[conditional.'customize'.placeholders.commit_policy]
+type = "string"
+prompt = "When may the agent commit? (preset = the kind's default)"
+choices = ["preset", "ask", "per-feature", "never"]
+default = "preset"
+
+# D-WF-11
+[conditional.'customize'.placeholders.commit_style]
+type = "string"
+prompt = "Commit message style (preset = the kind's default)"
+choices = ["preset", "plain", "conventional"]
+default = "preset"
+
+# D-WF-12
+[conditional.'customize'.placeholders.branch_model]
+type = "string"
+prompt = "Branch model (preset = the kind's default)"
+choices = ["preset", "feature", "dev", "trunk"]
+default = "preset"
+
+# D-TL-24
+[conditional.'customize'.placeholders.ci]
+type = "string"
+prompt = "GitHub Actions CI (preset = the kind's default; none = no workflow and no Dependabot)"
+choices = ["preset", "linux", "linux+windows", "none"]
+default = "preset"
+
+# D-CC-08
+[conditional.'customize'.placeholders.stop_hook]
+type = "string"
+prompt = "Claude Code Stop hook (preset = the kind's default; fmt = cargo fmt; check = fmt + cargo check gate)"
+choices = ["preset", "off", "fmt", "check"]
+default = "preset"
+
+# D-TL-01. The regex must be a TOML literal string: a basic string would read `\.` as an escape.
+[conditional.'customize'.placeholders.rust_toolchain]
+type = "string"
+prompt = "rust-toolchain.toml channel (preset = the kind's default; an exact version is recommended)"
+default = "preset"
+regex = '^(preset|stable|beta|nightly(-[0-9]{4}-[0-9]{2}-[0-9]{2})?|[0-9]+\.[0-9]+(\.[0-9]+)?)$'
+
+# `ignore` takes literal paths (no globs), matched after the `.liquid` suffix is stripped.
+
+# D-MO-09: a library has no binary target.
+[conditional.'kind == "lib"']
+ignore = ["src/main.rs"]
+
+# D-CG-11, D-TL-15: a Bevy project has dependencies, so its first build writes Cargo.lock. The
+# rendered lock is exact only for a package with no dependencies.
+[conditional.'kind == "bevy"']
+ignore = ["Cargo.lock"]
+
+# D-CG-10: the member manifest belongs to the workspace layout only.
+[conditional.'layout == "single"']
+ignore = ["crates"]
+
+# Hook scripts stay at the template root: ignoring a hooks folder would delete the scripts before
+# the post hook runs.
+[hooks]
+init = ["init.rhai"]
+pre = ["pre.rhai"]
+post = ["post.rhai"]

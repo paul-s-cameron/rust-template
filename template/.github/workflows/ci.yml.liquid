@@ -1,0 +1,113 @@
+# D-TL-24: CI runs the same `just verify` a developer runs, on every branch. Every action is pinned
+# to a full commit SHA, the only immutable reference; Dependabot keeps the pins and their version
+# comments current (D-TL-25). No job uses secrets.
+name: CI
+
+on:
+  # D-WF-12: pushes to every branch, so work on long-lived branches is checked too.
+  push:
+  pull_request:
+  workflow_dispatch:
+  # D-TL-18: weekly, so new advisories surface even when nothing is pushed. Only the advisories
+  # job runs on this trigger.
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run it supersedes.
+concurrency:
+  group: {% raw %}${{ github.workflow }}-${{ github.ref }}{% endraw %}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # D-TL-12: denies warnings on Cargo 1.97 and later, nextest builds included; `just lint` and
+  # `just doc` deny them on any toolchain.
+  CARGO_BUILD_WARNINGS: deny
+  # D-TL-16: the `ci` profile in .config/nextest.toml.
+  NEXTEST_PROFILE: ci
+  RUST_BACKTRACE: 1
+
+jobs:
+  verify:
+    if: github.event_name != 'schedule'
+{%- if kind == "bevy" %}
+    # D-TL-28: a cold Bevy build takes many minutes; this only stops a hung job.
+    timeout-minutes: 40
+{%- endif %}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [{% if ci == "linux+windows" %}ubuntu-latest, windows-latest{% else %}ubuntu-latest{% endif %}]
+    runs-on: {% raw %}${{ matrix.os }}{% endraw %}
+    steps:
+      # Without persist-credentials: false the token stays in .git/config for later steps to read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # D-TL-01: installs the channel and components that rust-toolchain.toml names.
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+{%- if kind == "bevy" %}
+      # D-TL-28: Bevy's audio, input and window crates link against these system libraries.
+      - name: Install Bevy's Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+{%- endif %}
+      # Only the default branch writes the cache; other branches and pull requests read it, so
+      # they cannot poison it.
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          save-if: {% raw %}${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}{% endraw %}
+      # D-TL-24: the tools are pinned like the actions. Dependabot does not bump these versions;
+      # change them together with the versions installed locally (`just doctor`).
+      - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0 # v2.87.22
+        with:
+          tool: just@1.58.0,cargo-nextest@0.9.137,cargo-deny@0.19.8
+      - run: just verify
+
+  # D-TL-18: advisories never block. A new RustSec advisory would otherwise turn every unrelated
+  # change red; a failure here marks the job, while the run as a whole still passes.
+  advisories:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0 # v2.87.22
+        with:
+          tool: just@1.58.0,cargo-deny@0.19.8
+      - run: just audit
+{%- if msrv_job == "on" %}
+
+  # D-TL-02: the rust-version in Cargo.toml must build. The toolchain pin covers development; this
+  # job covers users who build the crate with an older compiler.
+  msrv:
+    if: github.event_name != 'schedule'
+{%- if kind == "bevy" %}
+    timeout-minutes: 40
+{%- endif %}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust {{rust_version}}
+        run: rustup toolchain install {{rust_version}} --profile minimal
+{%- if kind == "bevy" %}
+      - name: Install Bevy's Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+{%- endif %}
+      - run: cargo +{{rust_version}} check --workspace --all-targets --locked
+{%- endif %}

@@ -1,0 +1,12 @@
+# D-TL-08: unwrap, expect and printing are fine inside #[test] functions, where a panic is a
+# failure with a message. They are not exempt in test helpers outside #[test] functions: those
+# return Result or carry a crate-root #![expect(clippy::unwrap_used, reason = "...")].
+# No `msrv` key: Clippy reads rust-version from Cargo.toml, and two sources of truth drift.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-print-in-tests = true
+
+# D-TL-08: project rules go here, each with the reason Clippy prints when the rule fires.
+# disallowed-methods = [
+#     { path = "std::env::set_var", reason = "not thread-safe; pass configuration explicitly" },
+# ]

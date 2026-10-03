@@ -1,0 +1,74 @@
+# 0001. Template baseline
+<!-- Written once at generation (D-DL-05, D-CG-18, D-CG-19, D-WF-04). Later ADRs supersede parts of
+it; only its Status line changes after that. The date is the generation date in UTC. -->
+Status: accepted      Date: {{ "now" | date: "%Y-%m-%d" }}
+
+## Context and problem
+This project was generated from rust-template v{{template_version}}. The template's choices are the
+project's starting conventions: AGENTS.md and docs/dev/ describe how work is done, and Cargo.toml,
+the justfile, clippy.toml, rustfmt.toml, deny.toml{% if ci != "none" %}, CI{% endif %} and
+.claude/settings.json enforce the mechanical parts. This record lists the option values used, so
+that later ADRs can supersede any part of the baseline.
+
+## Options considered
+The template's options as resolved for this project. An option not chosen during generation took
+the template's preset for the kind.
+
+| Option | Value | Choices | Decisions |
+|---|---|---|---|
+| kind | `{{kind}}` | app, lib, bevy | D-CG-04, D-MO-09{% if kind == "bevy" %}, D-TL-28{% endif %} |
+| layout | `{{layout}}` | single, workspace | D-MO-06, D-CG-10 |
+| module_style | `{{module_style}}` | self_named, mod_rs | D-MO-01 |
+| lint_profile | `{{lint_profile}}` | strict, standard | D-TL-05{% if kind == "bevy" %}, D-TL-06{% endif %} |
+| unsafe_policy | `{{unsafe_policy}}` | forbid, deny | D-TL-10 |
+| license | `{{license}}` | proprietary, MIT OR Apache-2.0, MIT, Apache-2.0, Prosperity-3.0.0 | D-TL-32 |
+| commit_policy | `{{commit_policy}}` | ask, per-feature, never | D-WF-10, D-CC-02 |
+| commit_style | `{{commit_style}}` | plain, conventional | D-WF-11 |
+| branch_model | `{{branch_model}}` | feature, dev, trunk | D-WF-12 |
+| ci | `{{ci}}` | linux, linux+windows, none | D-TL-24, D-TL-25 |
+| stop_hook | `{{stop_hook}}` | off, fmt, check | D-CC-08 |
+| rust_toolchain | `{{rust_toolchain}}` | an exact version, stable, beta, nightly or nightly-YYYY-MM-DD | D-TL-01 |
+| rust_version (derived) | `{{rust_version}}` | 1.85 for lib, else the toolchain's major.minor (for a channel name, the oldest Rust that builds the kind) | D-TL-02 |
+| missing_docs (derived) | `{{missing_docs}}` | warn for lib, else allow | D-TL-05 |
+| msrv_job (derived) | `{{msrv_job}}` | on for lib, else off | D-TL-02 |
+
+## Decision
+We adopt the template baseline as configured above, together with the decisions that are not
+options: the agent files and the tiered workflow (D-AG-*, D-WF-*), the Claude Code settings and
+skills (D-CC-*), lints, toolchain, `just verify` and CI (D-TL-*), and the module and crate rules
+(D-MO-*). Each ID has a detail record in the rust-template repository, in
+`docs/decisions/<area>.md` (AG agent-files, CC claude-config, WF workflow, TL tooling, MO modules,
+CG cargo-generate, DL docs), anchored by ID; the README there indexes them all.
+
+## Consequences
+- Changing a baseline decision takes a new ADR that supersedes that part of this one, for example
+  "0007: switch to mod.rs files; supersedes D-MO-01 as adopted in 0001". Then name the new ADR in
+  this record's Status line.
+- Confirmation: `just verify`{% if ci != "none" %}, locally and in CI,{% endif %} checks the mechanical
+  parts (format, lints, tests, docs, licences). The permission rules in `.claude/settings.json` back
+  the commit policy and the ask-first list for Claude Code.
+- Updating to a newer template is manual (D-CG-19): save the block below as `values.toml`, generate
+  into a temporary directory with
+  `cargo generate rust --name {{project-name}} --values-file values.toml --destination <temp dir>`
+  (`rust` is the template's favorite name; without the favorite, use
+  `--path <template checkout>/template`), then diff that tree against this repository and merge by
+  hand. Options added by the newer template are prompted for.
+
+The derived values are left out of the block on purpose: the template derives them again.
+
+```toml
+[values]
+kind = "{{kind}}"
+layout = "{{layout}}"
+module_style = "{{module_style}}"
+customize = {{customize}}
+lint_profile = "{{lint_profile}}"
+unsafe_policy = "{{unsafe_policy}}"
+license = "{{license}}"
+commit_policy = "{{commit_policy}}"
+commit_style = "{{commit_style}}"
+branch_model = "{{branch_model}}"
+ci = "{{ci}}"
+stop_hook = "{{stop_hook}}"
+rust_toolchain = "{{rust_toolchain}}"
+```

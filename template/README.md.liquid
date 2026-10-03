@@ -1,0 +1,85 @@
+# {{project-name}}
+
+<!-- D-DL-05: what the project is, how to start, and where the conventions live. Keep it short. -->
+
+TODO: one paragraph on what this project is, who it is for, and its current state.
+
+## Getting started
+
+You need [rustup](https://rustup.rs/), [just](https://just.systems/),
+[cargo-nextest](https://nexte.st/) and [cargo-deny](https://embarkstudios.github.io/cargo-deny/).
+On Windows you also need [Git for Windows](https://gitforwindows.org/): it runs the git hook, and
+Claude Code's Bash tool needs it.
+
+```sh
+cargo install --locked just cargo-nextest cargo-deny   # once per machine
+just setup    # install the Rust toolchain pinned in rust-toolchain.toml
+just doctor   # print the version of every tool the checks need
+just verify   # the definition of done: format, lints, tests, docs, dependency policy
+```
+
+`just` on its own lists every recipe.{% if ci != "none" %} CI runs `just verify` on every push.{% endif %}
+{%- if kind == "bevy" %}
+
+`just dev` runs the game with Bevy linked dynamically and its dev tools on, for fast rebuilds.
+On Linux, install [Bevy's system dependencies](https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md)
+first. On Windows, keep the project's path short: Bevy's build fails once the target directory's
+path passes about 160 characters.
+{%- endif %}
+
+### First commit
+
+cargo-generate created the git repository but made no commit.
+{%- if kind == "bevy" %}
+The first build writes Cargo.lock, which belongs in the first commit{% if ci != "none" %} (CI builds with
+`--locked`){% endif %}, so run `just verify` before you add the files.
+{%- endif %}
+
+```sh
+just verify
+git add -A
+git add --chmod=+x .githooks/pre-commit
+git commit -m "Initial commit from rust-template v{{template_version}}"
+```
+
+The second `git add` keeps the hook executable for clones on Linux and macOS; `just install-hooks`
+turns it on.
+
+## Conventions
+
+Generated from rust-template v{{template_version}} with `kind = {{kind}}`, `layout = {{layout}}`
+and `module_style = {{module_style}}`.
+
+- How changes are made here, by people and agents alike: [AGENTS.md](AGENTS.md), with the details
+  in [docs/dev/](docs/dev/).
+- Why the project is set up this way, with every option value:
+  [ADR 0001](docs/decisions/0001-template-baseline.md). Later decisions are ADRs 0002 onward in
+  the same folder.
+{%- if license == "MIT OR Apache-2.0" %}
+
+## License
+
+Licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the
+[MIT license](LICENSE-MIT), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
+the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without
+any additional terms or conditions.
+{%- elsif license == "MIT" %}
+
+## License
+
+Licensed under the [MIT license](LICENSE-MIT).
+{%- elsif license == "Apache-2.0" %}
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE-APACHE).
+{%- elsif license == "Prosperity-3.0.0" %}
+
+## License
+
+Licensed under the [Prosperity Public License 3.0.0](LICENSE.md): free for noncommercial use, with
+a thirty-day trial for commercial use. Before you share the code, replace `$address` in the
+licence's `Source Code:` line with the repository's URL.
+{%- endif %}

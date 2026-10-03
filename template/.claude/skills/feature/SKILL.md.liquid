@@ -1,0 +1,14 @@
+---
+name: feature
+description: Start a T2/T3 unit of work with the project workflow (tier, plan file, approval, then the build steps).
+disable-model-invocation: true
+argument-hint: "<the goal in one sentence>"
+---
+Goal: $ARGUMENTS
+
+If no goal was given, ask for it in one sentence. Then read docs/dev/workflow.md and follow it for this goal from step 1.
+
+- State the tier first. If the goal is really T0 or T1, say so and continue at that tier without a plan file.
+- T3: offer 2-3 options with their trade-offs, let the user choose, and record the choice in an ADR before planning.
+- T2/T3: write the plan to `docs/plans/YYYY-MM-DD-<slug>.md` (today's date) from the template in workflow.md §3. Then stop and ask for approval; change no code before the user approves.
+- After approval, prepare the branch as step 4 in AGENTS.md says and run steps 5 to 11. Update the plan's Progress section after each step: it is the record that survives compaction and new sessions.

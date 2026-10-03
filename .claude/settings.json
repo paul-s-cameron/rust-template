@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "claudeMdExcludes": [
+    "**/template/CLAUDE.md",
+    "**/template/AGENTS.md",
+    "**/preview/*/CLAUDE.md",
+    "**/preview/*/AGENTS.md"
+  ],
+  "permissions": {
+    "allow": [
+      "Bash(just)",
+      "Bash(just --list *)",
+      "Bash(just matrix *)",
+      "Bash(just matrix-full *)",
+      "Bash(just preview *)",
+      "Bash(just check-decisions *)",
+      "Bash(bash test-matrix.sh *)",
+      "Bash(python scripts/matrix_rows.py *)",
+      "Bash(python scripts/check_project.py *)",
+      "Bash(python scripts/check_schema.py *)",
+      "Bash(python scripts/check_decisions.py *)",
+      "Bash(python3 scripts/matrix_rows.py *)",
+      "Bash(python3 scripts/check_project.py *)",
+      "Bash(python3 scripts/check_schema.py *)",
+      "Bash(python3 scripts/check_decisions.py *)",
+      "Bash(git add *)",
+      "PowerShell(just)",
+      "PowerShell(just --list *)",
+      "PowerShell(just matrix *)",
+      "PowerShell(just matrix-full *)",
+      "PowerShell(just preview *)",
+      "PowerShell(just check-decisions *)",
+      "PowerShell(bash test-matrix.sh *)",
+      "PowerShell(python scripts/matrix_rows.py *)",
+      "PowerShell(python scripts/check_project.py *)",
+      "PowerShell(python scripts/check_schema.py *)",
+      "PowerShell(python scripts/check_decisions.py *)",
+      "PowerShell(python3 scripts/matrix_rows.py *)",
+      "PowerShell(python3 scripts/check_project.py *)",
+      "PowerShell(python3 scripts/check_schema.py *)",
+      "PowerShell(python3 scripts/check_decisions.py *)",
+      "PowerShell(git add *)",
+      "Skill(verify)",
+      "WebFetch(domain:cargo-generate.github.io)",
+      "WebFetch(domain:code.claude.com)",
+      "WebFetch(domain:doc.rust-lang.org)",
+      "WebFetch(domain:docs.rs)",
+      "WebFetch(domain:rust-lang.github.io)",
+      "WebFetch(domain:json.schemastore.org)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(cargo install *)",
+      "Bash(rustup toolchain install *)",
+      "Bash(rustup update *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)",
+      "PowerShell(cargo install *)",
+      "PowerShell(rustup toolchain install *)",
+      "PowerShell(rustup update *)",
+      "Edit(test-matrix.sh)",
+      "Edit(scripts/**)",
+      "Edit(.github/workflows/**)",
+      "Edit(justfile)"
+    ]
+  },
+  "worktree": {
+    "baseRef": "head"
+  }
+}

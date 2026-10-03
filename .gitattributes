@@ -1,0 +1,10 @@
+# D-TL-20: LF in the repository and in every checkout, whatever core.autocrlf says (it is true
+# system-wide on the maintainer's machine). This copy must sit at the repository root, not only in
+# template/: `cargo generate --git` (libgit2) checks files out in path order and reads attributes
+# from the working tree, so payload files that sort before template/.gitattributes
+# (template/.claude/**, template/.config/**) would otherwise arrive with CRLF.
+# One pattern per line: gitattributes has no {a,b} braces.
+* text=auto eol=lf
+*.rs diff=rust
+*.cmd text eol=crlf
+*.bat text eol=crlf

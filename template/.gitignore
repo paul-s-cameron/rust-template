@@ -1,0 +1,10 @@
+# D-TL-22: build output. Cargo.lock is committed, never ignored. Editor and OS files belong in
+# your global gitignore.
+/target
+
+# D-CC-13: personal, machine-local Claude Code files. settings.json and the skills are shared and
+# committed.
+**/.claude/settings.local.json
+CLAUDE.local.md
+.claude/worktrees/
+.claude/agent-memory-local/

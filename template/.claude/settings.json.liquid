@@ -1,0 +1,135 @@
+{
+{%- comment %}
+  Rendered settings must be strict JSON, so the decision IDs live in Liquid comments, which render
+  to nothing. D-CC-01: permissions, an optional Stop hook, worktree base, LSP plugin; nothing
+  personal (model, defaultMode, attribution) and nothing that disables built-ins
+  (includeGitInstructions, plansDirectory; D-CC-04, D-CC-10).
+
+  Comma safety (D-CG-12): every conditional entry ends with its own comma and comes before an
+  always-present entry, so no value of any option can leave a trailing comma. The "hooks" key is
+  such an entry too: stop_hook yields at most one Stop handler (D-CC-08). If a second optional
+  hook is ever added, switch "hooks" to the leading-separator `sep` pattern of D-CG-12.
+  Template CI parses every rendered variant with Python's json module.
+{% endcomment %}
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+{%- comment %}
+  D-CC-02: allow the read and build verbs and the gate recipes; ask for anything that changes
+  dependencies, publishes, pushes, launches the app or edits gate config (ask rules prompt even in
+  auto mode); deny secrets and hand edits of Cargo.lock. Rules not listed prompt as usual.
+  D-CC-03: every Bash rule has a PowerShell twin on the same line. A Bash deny rule without a
+  PowerShell rule switches the PowerShell tool off on Windows; PowerShell rules are inert elsewhere.
+  D-WF-10: commit_policy moves only the `git commit` pair between allow, ask and deny.
+  D-CC-05: Skill(verify) is allowed explicitly; the skill-without-allowed-tools auto-allow is undocumented.
+{% endcomment %}
+    "allow": [
+{%- if commit_policy == "per-feature" %}
+      "Bash(git commit *)", "PowerShell(git commit *)",
+{%- endif %}
+      "Bash(cargo check *)", "PowerShell(cargo check *)",
+      "Bash(cargo clippy *)", "PowerShell(cargo clippy *)",
+      "Bash(cargo build *)", "PowerShell(cargo build *)",
+      "Bash(cargo test *)", "PowerShell(cargo test *)",
+      "Bash(cargo nextest *)", "PowerShell(cargo nextest *)",
+      "Bash(cargo fmt *)", "PowerShell(cargo fmt *)",
+      "Bash(cargo doc *)", "PowerShell(cargo doc *)",
+      "Bash(cargo tree *)", "PowerShell(cargo tree *)",
+      "Bash(cargo metadata *)", "PowerShell(cargo metadata *)",
+      "Bash(cargo info *)", "PowerShell(cargo info *)",
+      "Bash(cargo deny check *)", "PowerShell(cargo deny check *)",
+      "Bash(just verify *)", "PowerShell(just verify *)",
+      "Bash(just fmt *)", "PowerShell(just fmt *)",
+      "Bash(just fmt-check *)", "PowerShell(just fmt-check *)",
+      "Bash(just lint *)", "PowerShell(just lint *)",
+      "Bash(just test *)", "PowerShell(just test *)",
+      "Bash(just test-one *)", "PowerShell(just test-one *)",
+      "Bash(just doc *)", "PowerShell(just doc *)",
+      "Bash(just deny *)", "PowerShell(just deny *)",
+      "Bash(just audit *)", "PowerShell(just audit *)",
+      "Bash(just doctor *)", "PowerShell(just doctor *)",
+      "Bash(git add *)", "PowerShell(git add *)",
+      "Skill(verify)",
+      "WebFetch(domain:docs.rs)",
+      "WebFetch(domain:doc.rust-lang.org)",
+      "WebFetch(domain:crates.io)",
+      "WebFetch(domain:lib.rs)",
+      "WebFetch(domain:rust-lang.github.io)"
+    ],
+    "ask": [
+{%- if commit_policy == "ask" %}
+      "Bash(git commit *)", "PowerShell(git commit *)",
+{%- endif %}
+      "Bash(git push *)", "PowerShell(git push *)",
+      "Bash(cargo publish *)", "PowerShell(cargo publish *)",
+      "Bash(cargo yank *)", "PowerShell(cargo yank *)",
+      "Bash(cargo owner *)", "PowerShell(cargo owner *)",
+      "Bash(cargo add *)", "PowerShell(cargo add *)",
+      "Bash(cargo remove *)", "PowerShell(cargo remove *)",
+      "Bash(cargo update *)", "PowerShell(cargo update *)",
+      "Bash(cargo install *)", "PowerShell(cargo install *)",
+      "Bash(cargo run *)", "PowerShell(cargo run *)",
+      "Edit(.github/workflows/**)",
+      "Edit(clippy.toml)",
+      "Edit(rustfmt.toml)",
+      "Edit(deny.toml)",
+      "Edit(rust-toolchain.toml)",
+      "Edit(justfile)"
+    ],
+    "deny": [
+{%- if commit_policy == "never" %}
+      "Bash(git commit *)", "PowerShell(git commit *)",
+{%- endif %}
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(~/.cargo/credentials.toml)",
+      "Read(~/.cargo/credentials)",
+      "Edit(Cargo.lock)"
+    ]
+  },
+{%- comment %}
+  D-CC-08: one Stop handler at most. `fmt` uses exec form (no shell, so it works without Git Bash).
+  `check` uses shell form: on Windows that runs in Git Bash, whose `bash` is the right one, while
+  exec form would resolve `bash` on the Windows PATH, which can be the WSL launcher.
+{% endcomment %}
+{%- if stop_hook == "fmt" %}
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "cargo", "args": ["fmt", "--all"], "timeout": 120, "statusMessage": "cargo fmt" }
+        ]
+      }
+    ]
+  },
+{%- elsif stop_hook == "check" %}
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-check.sh\"", "timeout": 600, "statusMessage": "cargo fmt and cargo check" }
+        ]
+      }
+    ]
+  },
+{%- endif %}
+{%- comment %}
+  D-CC-12: worktrees branch from local HEAD, because unpushed work is the norm and origin is stale.
+  D-CC-01, D-CC-09: the rust-analyzer LSP plugin gives diagnostics after every edit; each user
+  still installs it once.
+{% endcomment %}
+  "worktree": {
+    "baseRef": "head"
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "rust-analyzer-lsp@claude-plugins-official": true
+  }
+}

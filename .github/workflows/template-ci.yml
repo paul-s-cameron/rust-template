@@ -1,0 +1,113 @@
+# CI for the template itself (D-CG-17): the decision-log check, then the matrix on Linux and
+# Windows at the oldest cargo-generate the template supports and at the newest. Generated projects
+# get template/.github/workflows/ci.yml instead; this file is never shipped.
+name: template
+
+on:
+  push: # every branch: work happens on long-lived branches too (D-WF-12)
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # weekly: toolchain, tool and runner drift arrives without commits
+  workflow_dispatch:
+
+permissions:
+  contents: read # D-TL-24: no job needs more
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  MATRIX_TOOLCHAIN: "" # build every row with the toolchain its rust-toolchain.toml pins
+  RUSTUP_AUTO_INSTALL: "1" # ... which rustup installs on first use
+  MATRIX_OFFLINE: "0" # runners have no cached advisory database
+  # Keep these equal to the pins in template/.github/workflows/ci.yml (docs/maintaining.md).
+  TOOLS: just@1.58.0,cargo-nextest@0.9.137,cargo-deny@0.19.8
+  JSONSCHEMA: jsonschema==4.26.0
+  SETTINGS_SCHEMA_URL: https://json.schemastore.org/claude-code-settings.json
+
+jobs:
+  decisions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+      - run: python scripts/check_decisions.py # D-DL-04
+
+  matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        cargo-generate: [floor, latest]
+        include:
+          # floor = cargo_generate_version in template/cargo-generate.toml (D-CG-03). The version
+          # only changes rendering, so the floor renders and the latest also builds.
+          - cargo-generate: floor
+            tool: cargo-generate@0.23.7
+            tier: render
+          - cargo-generate: latest
+            tool: cargo-generate
+            tier: full
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash # Git Bash on Windows runners
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+      - name: Install jsonschema and fetch the settings schema
+        run: |
+          python -m pip install --disable-pip-version-check "$JSONSCHEMA"
+          schema="${RUNNER_TEMP//\\//}/claude-code-settings.schema.json" # D:\a\_temp on Windows
+          curl --fail --silent --show-error --location "$SETTINGS_SCHEMA_URL" --output "$schema"
+          echo "MATRIX_SCHEMA=$schema" >>"$GITHUB_ENV"
+      # cargo-generate has no install-action manifest, so it comes through cargo-binstall.
+      - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0 # v2.87.22
+        with:
+          tool: ${{ matrix.tool }},${{ env.TOOLS }}
+      - name: Test matrix
+        env:
+          # The weekly run builds at both cargo-generate versions.
+          TIER: ${{ github.event_name == 'schedule' && 'full' || matrix.tier }}
+        run: bash test-matrix.sh "$TIER"
+
+  bevy:
+    # One bevy row compiled end to end (D-CG-16): minutes of build, so weekly and on request only.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+      - name: Bevy system libraries (D-TL-28)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+      - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0 # v2.87.22
+        with:
+          tool: cargo-generate,${{ env.TOOLS }}
+      - name: Build the bevy rows
+        env:
+          MATRIX_BEVY_BUILD: "1"
+          MATRIX_FILTER: bevy
+        run: bash test-matrix.sh full

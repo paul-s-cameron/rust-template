@@ -1,0 +1,125 @@
+# Task runner. `just` lists the recipes; `just verify` is the definition of done{% if ci != "none" %}, and CI runs it{% endif %}.
+# D-TL-13: recipes stay shell-neutral (one program per line, no `&&`, no `$VAR`), so they behave
+# the same from PowerShell, Git Bash and Linux. Comments above a recipe carry its decision IDs;
+# the line directly above it is the description `just --list` shows.
+
+# D-TL-13: just's default `sh` is missing on Windows, and `bash` there may be WSL's launcher.
+[windows]
+set shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+# D-TL-12: rustdoc warnings (broken intra-doc links, bad code blocks) fail `just doc`. Only rustdoc
+# reads this variable, so it costs no rebuilds. Replace it with
+# `export CARGO_BUILD_WARNINGS := "deny"` once every toolchain in use is 1.97 or later.
+export RUSTDOCFLAGS := "-D warnings"
+
+# D-TL-15: Cargo.lock is committed, but only CI refuses to change it (GitHub Actions sets CI).
+# Locally, cargo updates the lock as needed and the change is committed with the work.
+locked := if env("CI", "") != "" { "--locked" } else { "" }
+{%- if kind == "bevy" %}
+
+# D-TL-28: with CI set, cargo uses the `ci` profile (Cargo.toml), which compiles much faster than
+# Bevy's optimised dev profile. nextest's own --profile selects a nextest profile, hence
+# --cargo-profile.
+cargo_profile := if env("CI", "") != "" { "--profile ci" } else { "" }
+nextest_profile := if env("CI", "") != "" { "--cargo-profile ci" } else { "" }
+{%- endif %}
+
+# D-WF-06: replace these with explicit feature sets (for example a second clippy line with
+# `-p <crate> --no-default-features`) when a feature is mutually exclusive, needs an SDK or is
+# known-broken; list a known-broken one in AGENTS.md.
+lint_features := "--all-features"
+{%- if kind == "bevy" %}
+# D-TL-28: empty for Bevy: the `dev` feature links Bevy dynamically, and doctests then need the
+# toolchain's library directory on PATH.
+test_features := ""
+{%- else %}
+test_features := "--all-features"
+{%- endif %}
+
+# List the recipes
+default:
+    @just --list
+
+# D-TL-14, D-WF-05: the definition of done.{% if ci != "none" %} CI runs exactly this recipe.{% endif %}
+# Format check, lints, tests, docs and dependency policy; a change is done when this passes
+verify: fmt-check lint test doc deny
+
+# Format all code
+fmt:
+    cargo fmt --all
+
+# Fail if any file is not formatted
+fmt-check:
+    cargo fmt --all --check
+
+# D-TL-04, D-TL-12: lints warn in Cargo.toml and are denied here, at the gate.
+# Clippy on every target; warnings are errors
+lint:
+{%- if kind == "bevy" %}
+    cargo clippy --workspace --all-targets {% raw %}{{lint_features}} {{locked}} {{cargo_profile}}{% endraw %} -- -D warnings
+{%- else %}
+    cargo clippy --workspace --all-targets {% raw %}{{lint_features}} {{locked}}{% endraw %} -- -D warnings
+{%- endif %}
+
+# D-TL-16: nextest does not run doctests, so `cargo test --doc` runs them.
+# Unit, integration and doc tests
+test:
+{%- if kind == "bevy" %}
+    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}} {{nextest_profile}}{% endraw %}
+    cargo test --doc --workspace {% raw %}{{test_features}} {{locked}} {{cargo_profile}}{% endraw %}
+{%- else %}
+    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}}{% endraw %}
+    cargo test --doc --workspace {% raw %}{{test_features}} {{locked}}{% endraw %}
+{%- endif %}
+
+# Run the tests whose name matches FILTER, e.g. `just test-one greeting`
+test-one filter:
+{%- if kind == "bevy" %}
+    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}} {{nextest_profile}} {{filter}}{% endraw %}
+{%- else %}
+    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}} {{filter}}{% endraw %}
+{%- endif %}
+
+# Build the docs; rustdoc warnings are errors
+doc:
+{%- if kind == "bevy" %}
+    cargo doc --workspace --no-deps {% raw %}{{lint_features}} {{locked}} {{cargo_profile}}{% endraw %}
+{%- else %}
+    cargo doc --workspace --no-deps {% raw %}{{lint_features}} {{locked}}{% endraw %}
+{%- endif %}
+
+# D-TL-18: advisories are left to `just audit`, so a new advisory never blocks unrelated work.
+# Check licences, bans and sources (cargo-deny)
+deny:
+    cargo deny check bans licenses sources
+
+# D-TL-18: {% if ci != "none" %}CI runs this weekly and on every push, without blocking.{% else %}run it now and then; new advisories appear without any change here.{% endif %}
+# Check dependencies against the RustSec advisories (cargo-deny)
+audit:
+    cargo deny check advisories
+
+# D-TL-29: a missing tool fails its line with cargo's "no such command".
+# Print the version of every tool `just verify` needs
+doctor:
+    rustc --version
+    cargo --version
+    just --version
+    cargo nextest --version
+    cargo deny --version
+
+# D-TL-01, D-TL-29: rustup reads the channel and components from rust-toolchain.toml.
+# Install the pinned Rust toolchain
+setup:
+    rustup toolchain install
+
+# D-TL-30: opt-in; the hook runs `cargo fmt --all --check` before each commit.
+# Use the repository's git hooks in .githooks
+install-hooks:
+    git config core.hooksPath .githooks
+{%- if kind == "bevy" %}
+
+# D-TL-28: this opens the game window; agents ask before running it.
+# Run the game with fast incremental builds (dynamic linking, dev tools)
+dev:
+    cargo run --features dev
+{%- endif %}

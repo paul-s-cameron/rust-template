@@ -1,0 +1,8 @@
+# D-TL-01: one exact compiler for local builds, CI and rust-analyzer. New Clippy lints then arrive
+# as a reviewed bump (Dependabot proposes it) instead of breaking the build on their release day.
+# `just setup` installs it. rust-analyzer is listed because its rustup proxy, which editors and the
+# Claude Code LSP plugin run, follows this file.
+[toolchain]
+channel = "{{rust_toolchain}}"
+profile = "minimal"
+components = ["rustfmt", "clippy", "rust-analyzer"]

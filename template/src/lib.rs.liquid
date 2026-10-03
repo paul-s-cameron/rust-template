@@ -1,0 +1,61 @@
+{%- if kind == "bevy" -%}
+//! `{{project-name}}`: replace this line with one sentence on what the game is.
+//!
+//! Each feature module exposes a `plugin` function that adds its systems and resources, and
+//! [`plugin`] adds them all, so `main.rs` and the tests build the same game.
+
+use bevy::prelude::*;
+
+/// Adds the whole game to `app`.
+pub fn plugin(app: &mut App) {
+    app.add_systems(Startup, spawn_camera);
+}
+
+/// Spawns the camera that renders the game.
+fn spawn_camera(mut commands: Commands) {
+    commands.spawn(Camera2d);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn startup_spawns_one_camera() {
+        // MinimalPlugins runs the schedules without a window, a GPU or a renderer.
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, plugin));
+        app.update();
+
+        let world = app.world_mut();
+        let cameras = world.query::<&Camera2d>().iter(world).count();
+        assert_eq!(cameras, 1);
+    }
+}
+{%- else -%}
+//! `{{project-name}}`: replace this line with one sentence on what the crate does.
+
+/// Returns a greeting for `name`.
+///
+/// # Examples
+///
+/// ```
+/// use {{crate_name}}::greeting;
+///
+/// assert_eq!(greeting("world"), "Hello, world!");
+/// ```
+#[must_use]
+pub fn greeting(name: &str) -> String {
+    format!("Hello, {name}!")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn greets_by_name() {
+        assert_eq!(greeting("Ferris"), "Hello, Ferris!");
+    }
+}
+{%- endif %}

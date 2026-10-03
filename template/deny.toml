@@ -1,0 +1,63 @@
+# cargo-deny policy. `just deny` checks bans, licences and sources as part of `just verify`;
+# `just audit` checks advisories separately (D-TL-18). Both call plain `cargo deny check <checks>`,
+# which works on cargo-deny 0.19 and 0.20; options live here, not on the command line.
+
+[graph]
+# D-TL-18: check every feature, so an optional dependency cannot slip past the policy.
+all-features = true
+
+[advisories]
+# D-TL-18: unmaintained crates are reported for direct dependencies only; transitive ones are the
+# direct dependency's business and would otherwise fail unrelated work.
+unmaintained = "workspace"
+yanked = "deny"
+# Each entry needs a reason: { id = "RUSTSEC-YYYY-NNNN", reason = "..." }.
+ignore = []
+
+[licenses]
+# D-TL-18: licences that allow use in closed and open projects alike. Anything else is rejected
+# until someone decides on it. The crates named after an entry are those in Bevy 0.19.1's tree
+# that need it (cargo-deny 0.19.8, all features, every platform); removing that entry breaks a
+# Bevy project. An entry without a crate is policy: nothing in the template's own trees needs it.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",  # D-TL-18: Apache-2.0 plus a clause that only adds rights
+    # D-TL-18, D-TL-28: arrayref (via tiny-skia and winit).
+    "BSD-2-Clause",
+    # D-TL-18, D-TL-28: tiny-skia, tiny-skia-path, ogg, pp-rs.
+    "BSD-3-Clause",
+    # D-TL-18, D-TL-28: libloading, inotify, inotify-sys.
+    "ISC",
+    # D-TL-18, D-TL-28: the ICU4X crates (icu_*, zerovec, yoke, tinystr and others) and
+    # unicode-ident.
+    "Unicode-3.0",
+    # D-TL-18, D-TL-28: foldhash, slotmap, typewit, const_panic, bevy_mikktspace, tracing-oslog.
+    "Zlib",
+    # D-TL-18, D-TL-28: encase, encase_derive, encase_derive_impl. MIT without the notice
+    # requirement.
+    "MIT-0",
+    # D-TL-18, D-TL-28: hexf-parse (via naga). A public-domain dedication; unlike Apache-2.0 it
+    # grants no patent licence.
+    "CC0-1.0",
+]
+confidence-threshold = 0.93
+# The list above is a policy, not an inventory: entries no dependency uses are fine.
+unused-allowed-license = "allow"
+
+[licenses.private]
+# D-TL-32: crates with `publish = false` are this project's own, whatever their licence field.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+# D-TL-18: a `*` version requirement accepts any future release.
+wildcards = "deny"
+# Path dependencies on this project's unpublished crates, and path dev-dependencies, are not
+# wildcards.
+allow-wildcard-paths = true
+
+[sources]
+# D-TL-18: crates come from crates.io only; another registry or a git source is a decision.
+unknown-registry = "deny"
+unknown-git = "deny"

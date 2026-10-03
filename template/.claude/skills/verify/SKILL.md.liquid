@@ -1,0 +1,9 @@
+---
+name: verify
+description: Run this project's definition of done (rustfmt, clippy with warnings denied, nextest and doctests, rustdoc, cargo-deny) and report the evidence. Use before committing Rust or Cargo changes, for step 8 of the workflow in AGENTS.md, and whenever asked to verify the work or check that the project is green.
+---
+1. Run `just fmt`. Re-read any file it changed before you edit that file again.
+2. Run `just verify`. When the output may be long (a large workspace, a Bevy build), redirect it to `target/verify.log` and read the log instead of re-running.
+3. On failure, fix the root cause and run `just verify` again. Compare the failures with the baseline that workflow step 2 (Orient) recorded: anything new is yours. Never add `#[allow]`, skip or weaken a test, or edit lint, CI, toolchain or justfile config to get green; if the fix isn't yours to make, stop and explain.
+4. Behaviour check, after changes a user can see or to wiring and startup: no recipe is recorded yet. Replace this step with how to run the program and what to observe (`/run-skill-generator` can record one), keeping "ask the user first" for anything that opens a window or uses the GPU. Until then, say in the report that behaviour was not checked by running the program.
+5. Report one evidence line, which also goes into the commit message after the body and before any trailers: `Verified: just verify green (fmt, clippy, <N> tests, doc, deny)`, followed by anything not run, such as `; behaviour not run`.

@@ -1,0 +1,16 @@
+# Patterns are root-anchored on purpose: an unanchored one would also hide payload files under
+# template/ from `cargo generate --git`, which clones only what is committed. The one exception,
+# __pycache__, belongs nowhere.
+
+# D-CG-01: `just preview` output and scratch build output (the verify skill's log)
+/preview/
+/target/
+
+# D-CC-13: personal Claude Code files; .claude/settings.json and the skills are shared
+/.claude/settings.local.json
+/CLAUDE.local.md
+/.claude/worktrees/
+/.claude/agent-memory-local/
+
+# The scripts' bytecode cache
+__pycache__/

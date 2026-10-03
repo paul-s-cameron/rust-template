@@ -1,0 +1,26 @@
+//! Integration tests: one test binary (`it`) with one module per area, so the suite links once.
+//! Add an area as `mod <area>;` here, with its tests in `<area>.rs` next to this file.
+{%- if kind == "bevy" %}
+
+use bevy::prelude::*;
+
+use {{crate_name}}::plugin;
+
+#[test]
+fn game_runs_headless() {
+    // MinimalPlugins runs the schedules without a window, a GPU or a renderer.
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, plugin));
+    for _ in 0..3 {
+        app.update();
+    }
+}
+{%- else %}
+
+use {{crate_name}}::greeting;
+
+#[test]
+fn greeting_is_public_api() {
+    assert_eq!(greeting("it"), "Hello, it!");
+}
+{%- endif %}

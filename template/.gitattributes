@@ -1,0 +1,7 @@
+# D-TL-20: LF in the repository and in every working tree, whatever core.autocrlf says.
+* text=auto eol=lf
+# Git's built-in Rust diff driver: hunk headers name the enclosing fn or impl.
+*.rs diff=rust
+# cmd.exe needs CRLF. gitattributes patterns have no {a,b} braces, so one line per pattern.
+*.cmd text eol=crlf
+*.bat text eol=crlf
