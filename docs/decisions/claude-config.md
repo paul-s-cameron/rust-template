@@ -59,14 +59,18 @@ design call without outside evidence.
   `update`, `install`; `cargo run`, and `just dev` when `kind = bevy`; edits to
   `.github/workflows/**`, `clippy.toml`, `rustfmt.toml`, `deny.toml`, `rust-toolchain.toml` and
   the `justfile`. Deny: reading `.env` and `.env.*` (except `.env.example`) and
-  `~/.cargo/credentials` with or without `.toml`, and editing `Cargo.lock`. Everything else,
-  `cargo bench` included, has no rule and falls to the session's mode. `AGENTS.md`'s Boundaries
-  ask first before running the program in any form (`cargo run`, `just dev`, the built binary) and
-  before git commands that discard uncommitted work (`git reset --hard`, `git checkout -- <path>`,
-  `git restore`, `git stash`, `git clean`); workflow.md section 7 has the same list.
+  `~/.cargo/credentials` with or without `.toml`, and editing `Cargo.lock`. Ask also for
+  `git switch` with `--discard-changes`, `--force`, `-f` or a `-C` after another argument, and
+  `git checkout` with `--force` or `-f`. Everything else, `cargo bench` included, has no rule and falls to the session's mode.
+  `AGENTS.md`'s Boundaries ask first before running the program in any form (`cargo run`,
+  `just dev`, the built binary) and before git commands that discard work (`git reset --hard`,
+  `git checkout -- <path>`, `git restore`, `git stash`, `git clean`, and `git switch` or
+  `git checkout` with `-f`, `--force`, `--discard-changes`, `-C` or `-B`); workflow.md section 7
+  has the same list.
 - **Default / option:** Not an option. `commit_policy` (D-WF-10) puts the `git commit` rules in
   allow (`per-feature`), ask (`ask`, the default) or deny (`never`); `branch_model = dev` adds
-  `git switch dev` to allow, `layout = workspace` adds `cargo new crates/*` to allow, and
+  `git switch dev` to allow, `branch_model = trunk` adds `git switch main`, `git switch master`
+  and `git switch exp/*` (D-WF-12), `layout = workspace` adds `cargo new crates/*` to allow, and
   `kind = bevy` adds `just dev` to ask.
 - **Why:** An ask rule prompts even in auto mode [doc: [permissions](https://code.claude.com/docs/en/permissions)],
   which is the starting mode of interactive sessions since 2.1.283 [doc:
@@ -79,11 +83,25 @@ design call without outside evidence.
   permission modes]; hence the `just dev` ask rule. An output redirect (`> file`) is checked as an
   Edit of its target, so `just verify > target/verify.log` prompted in Manual mode until the
   `Edit(/target/*.log)` rule; the narrow pattern keeps Claude's file tools out of the rest of
-  target/ [doc: permissions, Redirections]. The branch rules name `-c` and `-b` only, because
-  `git switch *` would also allow `--discard-changes`, `-f` and `-C`, which throw away work that
-  step 2 says to leave alone; plain `just` is allowed exactly, because `just *` would allow
-  `just dev`. Read-only git commands need no rule; a project's allow rules apply only after the
-  workspace trust dialog, while deny and ask rules apply at once [doc: permissions]. `.claude`
+  target/ [doc: permissions, Redirections]. The branch rules name a creating flag (`-c`, `-b`) or
+  a branch (`dev`; `main`, `master` and `exp/*` for `trunk`), never `git switch *`, which would
+  also allow `--discard-changes`, `-f` and `-C`, which throw away work that step 2 says to leave
+  alone. That alone does not keep those flags out: a `*` matches any text, spaces included, so
+  `git switch -c *`, `git checkout -b *` and `git switch exp/*` also match
+  `git switch -c x --discard-changes`, and git reads options after the branch name too
+  (`git switch exp/x -C main` resets `main`) [doc: permissions, Wildcard patterns]. Rules are
+  checked deny, then ask, then allow, and an ask rule wins over a more specific allow rule [doc:
+  permissions, Manage permissions]. Hence the ask rules for `--discard-changes`, `--force`, `-f`
+  and a `-C` after another argument (` -f*` and ` -C*` with a leading space, so a branch name such
+  as `x-fix` does not match). PowerShell rules match without regard to case [doc: permissions,
+  PowerShell; the docs' one sentence, not tested here], so there `-c *` also allows a `-C` written
+  first and `-b *` a `-B`, which reset an existing branch, and no ask rule can single those out
+  without also catching `-c` and `-b`; the Boundaries text and workflow.md section 7 name them for
+  that reason [own repos: bevy_galaxy's settings, 2026-10-05]. Git also accepts unique prefixes of
+  long options (`--disc`), which pass these rules: they are guardrails, as below. Plain `just` is
+  allowed exactly, because `just *` would allow `just dev`. Read-only git commands need no rule; a
+  project's allow rules apply only after the workspace trust dialog, while deny and ask rules
+  apply at once [doc: permissions]. `.claude`
   (except `.claude/worktrees`) and `.cargo` are protected paths: allow rules never pre-approve
   writes there, and Manual and acceptEdits mode prompt for each one, but auto mode, and plan mode
   when auto mode is available, hand them to the classifier, which can approve them without asking
@@ -108,13 +126,16 @@ design call without outside evidence.
   user, would decide). Allowing `git commit` in every project (the `commit_policy` option
   instead). `cargo machete` in the allow list (the tool is not part of the baseline).
   `git switch *` and `just *` (too broad, above). An `Edit(Cargo.toml)` ask rule (every manifest
-  edit would prompt, ordinary ones included). Ask rules for the discarding git commands (not
-  shipped; the Boundaries line covers them).
+  edit would prompt, ordinary ones included). Ask rules for the other discarding git commands
+  (not shipped: no allow rule matches them, so they fall to the session's mode, and the
+  Boundaries line covers them). Dropping the PowerShell twins of the branch rules to close the
+  `-C` gap (branch creation would prompt in PowerShell every time, for a flag an agent has no
+  reason to use).
 - **Implemented in:** `template/.claude/settings.json.liquid`; the `## Boundaries` and `## Bevy`
   sections of `template/AGENTS.md.liquid`; section 7 of `template/docs/dev/workflow.md.liquid`.
 - **Enforced by:** Claude Code's permission system, for Claude only; other agents get the Boundaries
   text. scripts/check_project.py on every matrix row: each required rule is in its list
-  (`ALLOW_SHELL`, `ALLOW_OTHER`, `ASK_SHELL`, `ASK_OTHER`, `DENY_OTHER`), the `git switch dev` and
+  (`ALLOW_SHELL`, `ALLOW_OTHER`, `ASK_SHELL`, `ASK_OTHER`, `DENY_OTHER`), the branch-switch and
   `cargo new crates/*` pairs are present exactly with their option (`ALLOW_SHELL_IF`), a Bevy
   project has the `just dev` ask pair (`ASK_SHELL_BEVY`), no rule names `cargo bench`,
   `cargo machete` or `just check`, `cargo run` and `just dev` are never allowed or denied, the
@@ -127,7 +148,9 @@ design call without outside evidence.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: allow rules for the branch, move, redirect, recipe-list and `cargo new` commands the
   agent files name; the `just dev` ask rule; the Boundaries entries for running the program and
-  discarding work; corrected statements on protected paths and Cargo.toml edits.
+  discarding work; corrected statements on protected paths and Cargo.toml edits; revised
+  2026-10-05: ask rules for the discarding `git switch` and `git checkout` flags, the PowerShell
+  case gap, and the `trunk` switch rules.
 
 ## D-CC-03 PowerShell twins for every shell rule
 - **Decision:** Every `Bash(...)` rule has a `PowerShell(...)` twin with the same content, in the
@@ -161,9 +184,9 @@ design call without outside evidence.
   [binary]. The built-in rule "Commit or push only when the user asks. If on the default branch,
   branch first." matches `AGENTS.md` step 10 under the defaults; for other option values
   `AGENTS.md` is the user's standing instruction, and `branch_model = trunk` says outright to commit
-  on the default branch. The branch clause sits in step 10, not step 4, because T0 and T1 tasks
-  skip step 4; with `branch_model = dev` step 2 also puts the agent on `dev` before any edit
-  (D-WF-12).
+  on the default branch, or on the experiment's `exp/<slug>` branch. The branch clause sits in
+  step 10, not step 4, because T0 and T1 tasks skip step 4; with `branch_model = dev` step 2 also
+  puts the agent on `dev` before any edit, and with `trunk` on the task's branch (D-WF-12).
 - **Alternatives:** `includeGitInstructions: false` with the project's own commit rules (proposed by
   one researcher): it switches off the verify-before-commit instruction of D-CC-05.
 - **Implemented in:** The key's absence from `template/.claude/settings.json.liquid` (its comment
@@ -174,7 +197,8 @@ design call without outside evidence.
   hook-in. Note the gap meanwhile: on Windows without Git Bash, Claude runs shell commands through
   the PowerShell tool, whose description has no verify line [binary], so `AGENTS.md` step 8 is the
   binding rule there; the generated README lists Git for Windows as a prerequisite.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-05: `trunk`'s experiment
+  branch and step-2 rule.
 
 ## D-CC-05 Project verify skill
 - **Decision:** Every project ships a model-invocable `verify` skill at the repository root, with no
@@ -453,20 +477,25 @@ design call without outside evidence.
 
 ## D-CC-13 Gitignore personal Claude Code files
 - **Decision:** The generated `.gitignore` ignores only the personal, machine-local Claude Code
-  files: `**/.claude/settings.local.json`, `CLAUDE.local.md`, `.claude/worktrees/` and
-  `.claude/agent-memory-local/`. `.claude/settings.json`, the skills and the hook script are
-  committed.
+  files: `**/.claude/settings.local.json`, `CLAUDE.local.md`, `.claude/worktrees/`,
+  `.claude/agent-memory-local/`, `.claude/scheduled_tasks.json` and `.claude/scheduled_tasks.lock`.
+  `.claude/settings.json`, the skills and the hook script are committed.
 - **Default / option:** Not an option.
 - **Why:** The memory docs say to add `CLAUDE.local.md` to `.gitignore` [doc:
   [memory](https://code.claude.com/docs/en/memory)], and the worktree docs say the same of
   `.claude/worktrees/` [doc: [worktrees](https://code.claude.com/docs/en/worktrees)].
   `settings.local.json` holds each person's "don't ask again" approvals [doc:
-  [permissions](https://code.claude.com/docs/en/permissions)]. Ignoring all of `.claude/`, as one
+  [permissions](https://code.claude.com/docs/en/permissions)]. `.claude/scheduled_tasks.json` holds
+  the scheduled tasks kept across sessions when feature-flag fetching is off, and they run only in
+  the folder that created them [doc:
+  [scheduled tasks](https://code.claude.com/docs/en/scheduled-tasks), Limitations]; its `.lock`
+  companion appeared in bevy_galaxy's `.claude/` [own repos]. Ignoring all of `.claude/`, as one
   of the developer's repositories does, would hide the shared settings and skills [own repos].
 - **Alternatives:** Ignoring the whole `.claude/` directory. Ignoring nothing.
 - **Implemented in:** `template/.gitignore`. The template repository's root `.gitignore` ignores the
   same files, anchored at the root.
-- **Enforced by:** scripts/check_project.py (`configs` section) requires the four lines in every
+- **Enforced by:** scripts/check_project.py (`configs` section) requires the six lines in every
   generated `.gitignore`.
 - **Revisit when:** Claude Code adds or moves personal files.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-05: the scheduled-task
+  files.

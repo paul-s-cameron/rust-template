@@ -19,7 +19,13 @@
   program or edits gate config (ask rules prompt even in auto mode); deny secrets and hand edits of
   Cargo.lock. Anything no rule names falls to the session's mode. Edit(/target/*.log) lets output
   redirects into target/ through: a redirect is checked as an Edit of its target.
-  branch_model = dev adds `git switch dev` and layout = workspace adds `cargo new crates/*` to allow.
+  branch_model = dev adds `git switch dev`, branch_model = trunk adds `git switch exp/*` and the
+  exact `git switch main` and `git switch master` (the agent files never name the default branch,
+  D-CG-14), and layout = workspace adds `cargo new crates/*` to allow. The ask rules for -f,
+  --force and --discard-changes on `git switch` and `git checkout`, and for a -C after another
+  argument (`git switch exp/x -C main` resets main), stop those flags riding on the wildcard
+  branch rules (ask beats allow). PowerShell rules ignore case, so there `-c *` also passes a -C
+  written first, which only the Boundaries text covers.
   kind = bevy adds the `just dev` pair to ask (D-TL-28): a rule matches the command Claude writes,
   not the `cargo run` the recipe runs.
   D-CC-03: every Bash rule has a PowerShell twin on the same line. A Bash deny rule without a
@@ -33,6 +39,10 @@
 {%- endif %}
 {%- if branch_model == "dev" %}
       "Bash(git switch dev)", "PowerShell(git switch dev)",
+{%- elsif branch_model == "trunk" %}
+      "Bash(git switch main)", "PowerShell(git switch main)",
+      "Bash(git switch master)", "PowerShell(git switch master)",
+      "Bash(git switch exp/*)", "PowerShell(git switch exp/*)",
 {%- endif %}
 {%- if layout == "workspace" %}
       "Bash(cargo new crates/*)", "PowerShell(cargo new crates/*)",
@@ -77,6 +87,14 @@
       "Bash(git commit *)", "PowerShell(git commit *)",
 {%- endif %}
       "Bash(git push *)", "PowerShell(git push *)",
+      "Bash(git switch *--discard-changes*)", "PowerShell(git switch *--discard-changes*)",
+      "Bash(git switch *--force*)", "PowerShell(git switch *--force*)",
+      "Bash(git switch -f*)", "PowerShell(git switch -f*)",
+      "Bash(git switch * -f*)", "PowerShell(git switch * -f*)",
+      "Bash(git switch * -C*)", "PowerShell(git switch * -C*)",
+      "Bash(git checkout *--force*)", "PowerShell(git checkout *--force*)",
+      "Bash(git checkout -f*)", "PowerShell(git checkout -f*)",
+      "Bash(git checkout * -f*)", "PowerShell(git checkout * -f*)",
       "Bash(cargo publish *)", "PowerShell(cargo publish *)",
       "Bash(cargo yank *)", "PowerShell(cargo yank *)",
       "Bash(cargo owner *)", "PowerShell(cargo owner *)",

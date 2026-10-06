@@ -210,6 +210,8 @@ against its README and `template/template.yaml`. The installed 1.2.0 used for th
    CLAUDE.local.md
    .claude/worktrees/
    .claude/agent-memory-local/
+   .claude/scheduled_tasks.json
+   .claude/scheduled_tasks.lock
    ```
 
 6. rust-toolchain.toml (RISC-V chips): add the components the gate and the rust-analyzer plugin

@@ -114,13 +114,15 @@ from; the shipped files are what holds.
   step).
 - **Enforced by:** Instruction only. `scripts/check_project.py` checks the AGENTS.md sections, the
   rendered step-2, step-4 and step-10 text for every option value (`FIRST_COMMIT_RULE`,
-  `BRANCH_STEP2_DEV`, `BRANCH_STEP4`, `BRANCH_STEP10`, `COMMIT_POLICY_TEXT`) and the 120-line
+  `BRANCH_STEP2_DEV`, `BRANCH_STEP2_TRUNK`, `BRANCH_STEP4`, `BRANCH_STEP10`, `COMMIT_POLICY_TEXT`)
+  and the 120-line
   budget on every matrix row.
 - **Revisit when:** The adherence check shows steps skipped, or a model upgrade makes a step
   redundant (prune it, D-WF-15).
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the first-commit stop, the per-recipe baseline and its attribution rule, T0's narrow
-  check limited to docs and comments, and the loop for plans with several steps.
+  check limited to docs and comments, and the loop for plans with several steps; revised
+  2026-10-05: the `trunk` step-2 check.
 
 ## D-WF-03 Plans
 - **Decision:** T1 plans in chat in 3-6 lines (files, change, test, check) and goes on without
@@ -303,8 +305,9 @@ from; the shipped files are what holds.
   options); read before claiming (for a crate, the docs of the locked version); edit hygiene
   (D-WF-14); follow recorded decisions (disagree once, then follow or supersede by ADR); report
   honestly; leave it clean; propose a Gotcha when a mistake recurs (D-AG-04). Boundaries add an
-  ask-first entry for git commands that discard uncommitted work (`git reset --hard`,
-  `git checkout -- <path>`, `git restore`, `git stash`, `git clean`).
+  ask-first entry for git commands that discard work (`git reset --hard`,
+  `git checkout -- <path>`, `git restore`, `git stash`, `git clean`, and `git switch` or
+  `git checkout` with `-f`, `--force`, `--discard-changes`, `-C` or `-B`).
 - **Default / option:** Always on; no option.
 - **Why:** Test gaming is a documented model tendency. ImpossibleBench (arXiv 2510.20270, 2025)
   measures how often agents pass impossible tasks by violating the specification, for example by
@@ -344,7 +347,7 @@ from; the shipped files are what holds.
   a rule keeps being broken (turn it into a lint, test or permission rule).
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: two strikes undoes only the agent's own edits, and Boundaries name the git commands that
-  discard work.
+  discard work; revised 2026-10-05: the discarding `git switch` and `git checkout` flags.
 
 ## D-WF-08 Review
 - **Decision:** For T2 and T3, step 9 gives the work to a reviewer that did not write it, a fresh
@@ -518,18 +521,34 @@ from; the shipped files are what holds.
   on a standing `dev` branch, created from the default branch if missing; step 2 (Orient), which
   every tier runs, puts the agent on `dev` before any edit, and stops and asks when uncommitted
   changes block the switch or are not the agent's; nothing is committed to the default branch,
-  and the user merges. `trunk`: commits go directly on the default branch, other branches
-  only when the user asks, and every commit stays green. In all variants CI runs on pushes to every
-  branch, and merging happens only when asked.
+  and the user merges. `trunk`: commits go directly on the default branch, except that an
+  experiment (work whose outcome is uncertain and may be dropped) goes on an `exp/<slug>` branch
+  that its plan's Branch field names, so the user approves it with the plan; the approved plan is
+  committed on the default branch first (with `commit_policy = never` the branch is made from the
+  default branch), a task continues an experiment when the user says so or it belongs to an
+  in-progress plan on that branch, T0/T1 work never starts one, step 2 puts the agent on the
+  task's branch before any edit, the user decides whether an experiment merges or is dropped (a
+  dropped one's plan moves to docs/plans/done/ on the default branch), and the branch stays until
+  the user deletes it. Other branches only when the user asks, and every commit stays green. In
+  all variants CI runs on pushes to every branch, and merging happens only when asked.
 - **Default / option:** `branch_model` = `feature` (default for every kind) | `dev` | `trunk`, an
   advanced option behind `customize`.
-- **Why:** The developer's repositories use all three: rover a standing `dev` branch, bevy_galaxy
-  a long-lived working branch, most others trunk [own repos]. rover's CI skipped its `dev`
+- **Why:** The developer's repositories use all three: rover a standing `dev` branch, most others
+  trunk; bevy_galaxy kept a long-lived working branch until 2026-10-04 [own repos]. Its `main` only
+  ever fast-forwarded to that branch (no merge commit in its history), so the branch added a merge
+  step without keeping anything apart, while the work that did need keeping apart was an
+  experiment: its first volumetric cloud attempt was judged a failure and its code had to be moved
+  out of the core afterwards. The developer then moved it to trunk with experiment branches (its
+  ADR 0003) and asked for that model in the template [own repos]. A plan committed on the default
+  branch before the experiment branches keeps the record of a dropped experiment there; a fresh
+  reviewer of bevy_galaxy's change found that without this the plan existed only on the dropped
+  branch, and that a T0/T1 task continuing an experiment got contradictory branch rules
+  [own repos: the review of bevy_galaxy commit 6c45978]. rover's CI skipped its `dev`
   branch for a long run of commits (rover commit 2a552b0), so CI must trigger on every branch; a
   `push` trigger without branch or tag filters does that
   ([GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
   Feature branches start from the current branch because origin and the default branch lag behind
-  unpushed work (bevy_galaxy's `main` is far behind its working branch; the reasoning of D-CC-12).
+  unpushed work (bevy_galaxy's `main` was far behind its working branch; the reasoning of D-CC-12).
   The `feature` rule for the default branch agrees with Claude Code's built-in instruction to
   branch first there (D-CC-04).
   Deviations from the design: the default-branch rule lives in step 10, not step 4, because T0/T1
@@ -540,27 +559,31 @@ from; the shipped files are what holds.
   "be on dev" rule also sits in step 2: T0/T1 skip step 4, and an edit made on the default branch
   may not carry over to a diverged `dev`, where a dirty-tree `git switch` aborts [verified, a
   generated project]; step 2 also records the baseline on `dev` rather than on the default branch.
-  The T0/T1 short-lived branch is named `feat/<slug>` like step 4's.
+  `trunk` has the same step-2 rule for its experiment branches. The T0/T1 short-lived branch is
+  named `feat/<slug>` like step 4's. The `trunk` allow rules name both `main` and `master` exactly,
+  because the agent files never name the default branch (D-CG-14).
 - **Alternatives:** CI only on `main`: exactly rover's failure. Feature branches from the default
   branch: a stale base for unpushed work. No option: the developer's repositories genuinely
-  differ.
+  differ. A fourth value for trunk with experiments: more rows and text for a rule that only
+  applies when an experiment comes up.
 - **Implemented in:** `template/cargo-generate.toml` (`branch_model`); `template/pre.rhai`;
   `template/AGENTS.md.liquid` (steps 2, 4 and 10); `template/docs/dev/workflow.md.liquid` (§1
   Branches; §2 steps 2, 4, 5 and 10); `template/.github/workflows/ci.yml.liquid` (`push:` with no
   filter); `template/.claude/skills/feature/SKILL.md.liquid` (branch-neutral: prepare the branch
-  as step 4 says); the `git switch dev` allow rule for `dev` in
+  as step 4 says); the `git switch dev` allow rule for `dev`, and the `git switch main`,
+  `git switch master` and `git switch exp/*` allow rules for `trunk`, in
   `template/.claude/settings.json.liquid` (D-CC-02).
 - **Enforced by:** Instruction only for agent behaviour. `scripts/check_project.py` checks on
   every matrix row the step-2, step-4 and step-10 text per model (`BRANCH_STEP2_DEV`,
-  `BRANCH_STEP4`, `BRANCH_STEP10`), that `feat/` appears only with `feature` and `dev` is named
-  with `dev`, and fails any `branches:` filter in ci.yml. A bare `push:` also runs on tag pushes,
-  which is harmless.
+  `BRANCH_STEP2_TRUNK`, `BRANCH_STEP4`, `BRANCH_STEP10`), that `feat/` appears only with
+  `feature`, `` `exp/<slug>` `` only with `trunk`, and `dev` is named with `dev`, that the switch
+  rules come exactly with their model (`ALLOW_SHELL_IF`), and fails any `branches:` filter in
+  ci.yml. A bare `push:` also runs on tag pushes, which is harmless.
 - **Revisit when:** Projects need pull-request flows or branch protection (for example when a
-  second person joins), or Claude Code's built-in branch rule changes. A `trunk` task started on
-  another branch is told at step 10 to commit on the default branch; if that bites, give `trunk`
-  a step-2 rule too.
+  second person joins), or Claude Code's built-in branch rule changes.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the `dev` rule in step 2 and the name of the T0/T1 branch.
+  review: the `dev` rule in step 2 and the name of the T0/T1 branch; revised 2026-10-05:
+  experiment branches and the step-2 rule for `trunk`.
 
 ## D-WF-13 Ask versus proceed
 - **Decision:** The agent asks only when different readings of the request lead to materially

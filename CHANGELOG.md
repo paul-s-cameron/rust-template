@@ -31,7 +31,15 @@ The first release, to be tagged `v0.1.0`.
   configuration, LF line endings, an opt-in pre-commit format check, Dependabot, and an ADR 0001
   recording every option value.
 - The Bevy kind: the bevy dependency, a `dev` feature for dynamic linking, Bevy build profiles,
-  the measured lint delta and the CI system libraries.
+  the measured lint delta, the CI system libraries, and an AGENTS.md line to check the profile
+  overrides after `cargo remove`, which deletes the `wgpu-types` one.
+- Experiment branches for `branch_model = trunk`: work that may be dropped goes on an
+  `exp/<slug>` branch that its approved plan names, and step 2 puts the agent on the task's branch.
+- Ask rules for `git switch` with `-f`, `--force`, `--discard-changes` or a `-C` after another
+  argument, and `git checkout` with `-f` or `--force`, which the branch allow rules would
+  otherwise pass.
+- rust-conventions: a separate Clippy line for a crate that must build on its own, and the
+  settings rule in the single-to-workspace recipe; `.gitignore`: the scheduled-task files.
 - Validation at generation: names that are not valid crate names, and toolchain pins or
   `rust_version` values below the edition-2024 or Bevy floor, abort with a message that names
   them.

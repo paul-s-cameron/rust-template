@@ -376,7 +376,10 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   `is_init`) it adds `git init` first, and otherwise it names the exceptions and
   `git rev-parse --show-toplevel`. When the repository has no commits yet, AGENTS.md and
   workflow.md step 2 tell the agent to stop and ask the user for the first commit before it
-  branches, edits or commits. The agent files never name the default branch.
+  branches, edits or commits. The agent files never name the default branch; only
+  `.claude/settings.json` does, for `branch_model = trunk`, with exact allow rules for both
+  `git switch main` and `git switch master` (D-WF-12), so switching back to a default branch with
+  any other name prompts.
 - **Default / option:** Not an option.
 - **Why:** cargo-generate's git step only initialises the repository and sets its first branch
   [documented in source: [git/mod.rs](https://github.com/cargo-generate/cargo-generate/blob/v0.23.7/src/git/mod.rs);
@@ -412,7 +415,8 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Revisit when:** The developer sets `init.defaultBranch main` (README, Personal setup), or
   cargo-generate starts committing or changes its `--init` or discover behaviour.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the exceptions to "creates the repository" and the step-2 stop before the first commit.
+  review: the exceptions to "creates the repository" and the step-2 stop before the first commit;
+  revised 2026-10-05: `trunk`'s switch rules name `main` and `master` in the settings.
 
 ## D-CG-15 Personal defaults in a favorite
 - **Decision:** The developer's own preferences (for example `module_style = "mod_rs"`) go in

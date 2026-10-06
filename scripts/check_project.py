@@ -58,7 +58,7 @@ NEVER_PUSH = r"never push"
 BRANCH_STEP4 = {
     "feature": "4. Prepare: create a `feat/<slug>` branch",
     "dev": "4. Prepare: switch to the `dev` branch",
-    "trunk": "4. Prepare: stay on the default branch",
+    "trunk": "4. Prepare: be on the plan's branch",
 }
 BRANCH_STEP10 = {
     "feature": "On the default branch, make a short-lived branch before the first commit",
@@ -68,6 +68,9 @@ BRANCH_STEP10 = {
 # D-WF-12: with `dev`, step 2 (which every tier runs) puts the agent on `dev` before any edit,
 # because T0/T1 skip step 4.
 BRANCH_STEP2_DEV = "editing anything, be on `dev`"
+# D-WF-12: with `trunk`, step 2 puts the agent on the default branch or on the experiment branch
+# the task continues, for the same reason.
+BRANCH_STEP2_TRUNK = "editing anything, be on the task's branch: the default branch, or the `exp/"
 # D-CG-14: step 2 stops on a repository without a first commit, for every option value.
 FIRST_COMMIT_RULE = "no commits yet"
 
@@ -89,10 +92,17 @@ ALLOW_OTHER = ["Edit(/target/*.log)", "Skill(verify)"] + [f"WebFetch(domain:{d})
 # Allow pairs that depend on an option: present exactly when the predicate holds.
 ALLOW_SHELL_IF = {
     "git switch dev": lambda o: o["branch_model"] == "dev",
+    "git switch main": lambda o: o["branch_model"] == "trunk",
+    "git switch master": lambda o: o["branch_model"] == "trunk",
+    "git switch exp/*": lambda o: o["branch_model"] == "trunk",
     "cargo new crates/*": lambda o: o["layout"] == "workspace",
 }
 ASK_SHELL = ["git push *", "cargo publish *", "cargo yank *", "cargo owner *", "cargo add *",
-             "cargo remove *", "cargo update *", "cargo install *", "cargo run *"]
+             "cargo remove *", "cargo update *", "cargo install *", "cargo run *",
+             # The flags that discard work, which the wildcard branch rules would otherwise allow
+             "git switch *--discard-changes*", "git switch *--force*", "git switch -f*",
+             "git switch * -f*", "git switch * -C*", "git checkout *--force*",
+             "git checkout -f*", "git checkout * -f*"]
 ASK_SHELL_BEVY = ["just dev *"]  # D-TL-28: a rule matches what Claude writes, not what just runs
 ASK_OTHER = [f"Edit({p})" for p in (".github/workflows/**", "clippy.toml", "rustfmt.toml",
                                     "deny.toml", "rust-toolchain.toml", "justfile")]
@@ -593,7 +603,8 @@ def check_configs(p):
         lines = {line.strip() for line in ignore.splitlines()}
         p.expect(lines & {"/target", "/target/"}, ".gitignore: missing /target (D-TL-22)")
         for line in ("**/.claude/settings.local.json", "CLAUDE.local.md", ".claude/worktrees/",
-                     ".claude/agent-memory-local/"):
+                     ".claude/agent-memory-local/", ".claude/scheduled_tasks.json",
+                     ".claude/scheduled_tasks.lock"):
             p.expect(line in lines, f".gitignore: missing {line} (D-CC-13)")
         p.expect(not lines & {"Cargo.lock", "/Cargo.lock"},
                  ".gitignore: Cargo.lock is committed (D-TL-22)")
@@ -848,6 +859,17 @@ def check_agents(p):
         p.expect((BRANCH_STEP2_DEV in text) == (branch == "dev"),
                  "AGENTS.md: the step-2 rule to be on `dev` before editing belongs to "
                  "branch_model = dev, for every commit_policy (D-WF-12)")
+        p.expect((BRANCH_STEP2_TRUNK in text) == (branch == "trunk"),
+                 "AGENTS.md: the step-2 rule to be on the task's branch before editing belongs "
+                 "to branch_model = trunk, for every commit_policy (D-WF-12)")
+        p.expect(("`exp/<slug>`" in text) == (branch == "trunk"),
+                 "AGENTS.md: `exp/<slug>` experiment branches belong to branch_model = trunk "
+                 "(D-WF-12)")
+        want = branch == "trunk" and o["commit_policy"] != "never"
+        p.expect(("commit the approved plan on the default branch" in text) == want,
+                 "AGENTS.md: step 4's plan commit before an experiment belongs to branch_model = "
+                 f"trunk without commit_policy = never, not {branch} with "
+                 f"{o['commit_policy']} (D-WF-12)")
         p.expect(FIRST_COMMIT_RULE in text,
                  "AGENTS.md: step 2 must stop on a repository with no commits yet (D-CG-14)")
         conventional = "conventional commits" in low
@@ -861,6 +883,9 @@ def check_agents(p):
         if deny_unsafe:
             p.expect("SAFETY" in text,
                      "AGENTS.md: unsafe_policy = deny needs the // SAFETY: rule (D-TL-10)")
+        p.expect(("After `cargo remove`" in text) == (o["kind"] == "bevy"),
+                 "AGENTS.md: the `cargo remove` check of the profile overrides belongs to "
+                 "kind = bevy (D-TL-28)")
         p.expect(("cargo new crates/" in text) == p.ws,
                  "AGENTS.md: the `cargo new crates/<name> --lib` line belongs to the workspace "
                  "layout (D-MO-06)")

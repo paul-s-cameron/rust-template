@@ -121,7 +121,13 @@ these rules; this file has the detail.
   cost. Avoid crates under about 1-2k lines without one of the reasons above.
 - A single-package project becomes a workspace through an ADR (T3): `git mv` the package into
   `crates/<name>/`, write the member manifest, turn the root into `[workspace]` with
-  `[workspace.package]` and `[workspace.lints]`, add the AGENTS.md Crates lines, run `just verify`.
+  `[workspace.package]` and `[workspace.lints]`, add the AGENTS.md workspace lines (the new-crate
+  command, the lints rule and the Crates section) and the `cargo new crates/*` allow rule pair in
+  .claude/settings.json, run `just verify`.
+- A crate that must build without a sibling's dependencies (an engine-free core next to a Bevy
+  crate) gets its own line in `just lint`, a copy of the `--workspace` clippy line with
+  `-p <crate>` in its place: a workspace build unifies dependency features across members, so code
+  that compiles only thanks to a sibling's features passes there.
 - Flat `crates/<name>/` layout; the folder name equals the package name, and new crates follow the
   existing name casing (snake_case or kebab-case). Create one with `cargo new crates/<name> --lib`;
   every member has `[lints] workspace = true`.

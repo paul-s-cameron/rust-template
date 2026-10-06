@@ -227,7 +227,8 @@ and [judgement] marks a design call.
   section; heavy or optional dependencies most code should not pay for; platform or FFI code; a
   library meant for reuse; or a build bottleneck, measured with `cargo build --timings`, that the
   split actually parallelises. Never split along layers into a chain, and avoid crates under about
-  1-2k lines without one of these reasons.
+  1-2k lines without one of these reasons. A crate that must build without a sibling's
+  dependencies gets its own `cargo clippy -p <crate> --all-targets` line in `just lint`.
 - **Default / option:** Not an option; `layout` (D-MO-06) only decides the starting shape.
 - **Why:** Proc macros must be their own crate [documented:
   [Reference: procedural macros](https://doc.rust-lang.org/reference/procedural-macros.html)].
@@ -239,6 +240,13 @@ and [judgement] marks a design call.
   [survey results](https://blog.rust-lang.org/2025/09/10/rust-compiler-performance-survey-2025-results)].
   A split also ends dead-code analysis across the boundary [documented: kpreid on
   [Modern Rust project layouts](https://users.rust-lang.org/t/modern-rust-project-layouts/137003)].
+  A boundary is enforced only when the crate is built on its own: building several members in
+  one invocation unifies their dependencies' features, and separate invocations avoid it
+  [documented: [Cargo resolver, Features](https://doc.rust-lang.org/cargo/reference/resolver.html#features)],
+  so code that compiles only thanks to a sibling's features passes a `--workspace` lint.
+  bevy_galaxy's justfile gained such a line (2026-10-04) for its engine-free `planet_generation`
+  crate, whose `glam` a workspace build compiles with the Bevy crate's features [judgement: a
+  precaution, not a bug it caught].
 - **Alternatives:** Microsoft's M-SMALLER-CRATES ("err on the side of having too many crates"),
   rejected because it pays off at a larger scale than a new project; one crate per layer.
 - **Implemented in:** `template/docs/dev/rust-conventions.md`, Crates; `template/AGENTS.md.liquid`
@@ -247,7 +255,7 @@ and [judgement] marks a design call.
   ADR.
 - **Revisit when:** rustc's parallel front end reaches stable (a 2026 project goal), which changes
   the build-time argument.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-05: the separate lint line.
 
 ## D-MO-09 Library plus a thin main
 - **Decision:** An app or game is one package whose code lives in `src/lib.rs`, with a thin
@@ -358,18 +366,24 @@ and [judgement] marks a design call.
 - **Decision:** A single-package project becomes a workspace by a recipe, as a T3 change with an
   ADR: `git mv` the targets into `crates/<name>/`, write the member manifest, rewrite the root as
   `[workspace]`, `[workspace.package]` and `[workspace.lints]` with profiles kept at the root, add
-  the AGENTS.md Crates lines, then run `just verify`. A shortcut for a young project: generate a
-  fresh workspace with the values in ADR 0001 and copy its two manifests.
+  the AGENTS.md workspace lines (the new-crate command, the lints rule and the Crates section) and
+  the `cargo new crates/*` allow rule pair in `.claude/settings.json`, then run `just verify`. A
+  shortcut for a young project: generate a fresh workspace with the values in ADR 0001 and copy
+  its two manifests, its AGENTS.md lines and that settings pair.
 - **Default / option:** Not an option.
 - **Why:** Scripted on a zero-dependency project, the recipe gave manifests identical to a fresh
   `layout = workspace` generation, left Cargo.lock unchanged, and git recorded the moves as renames
   [verified]. So the `layout` prompt is not a one-way door, and a choice made at generation can be
-  revisited cheaply.
+  revisited cheaply. The recipe used to name only the Crates lines: bevy_galaxy, converted by
+  hand, lacked the `cargo new crates/*` allow rule until a render of the template with its options
+  was compared with it [verified, 2026-10-05].
 - **Alternatives:** Regenerating the whole project and merging by hand (D-CG-19), heavier; an
   automated migration command, not worth building for a rare change.
 - **Implemented in:** `template/docs/dev/rust-conventions.md`, Crates (the recipe);
+  `docs/customising.md`, "Single package to workspace" (the steps);
   `template/AGENTS.md.liquid` (crate layout is a T3 signal).
 - **Enforced by:** Instruction only; `just verify` checks the result.
 - **Revisit when:** The payload gains a target directory the recipe does not move (it follows
   `post.rhai`'s list: src, tests, benches, examples, build.rs).
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-05: the workspace lines and
+  the allow rule.

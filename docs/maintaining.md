@@ -73,7 +73,7 @@ files; strict JSON and TOML; the exact lint tables of D-TL-05; manifest shape, l
 deltas; nextest's `ci` profile; the justfile's recipes, its `[env]` attributes and its variables
 with and without `CI`; every permission rule, its PowerShell mirror, the option-dependent allow
 and ask pairs and the commit rule's list; the Stop hook; AGENTS.md's 120-line budget, its sections
-and option-dependent text (step 2's first-commit stop and `dev` rule among them); every `just`
+and option-dependent text (step 2's first-commit stop and `dev` and `trunk` rules among them); every `just`
 recipe a document, skill, rule or workflow names; ci.yml pins, triggers, concurrency group and job
 timeouts, and the generated README's install line against those pins; ADR 0001's `[values]`
 block. After the rows, every settings.json goes through Windows PowerShell 5.1's strict

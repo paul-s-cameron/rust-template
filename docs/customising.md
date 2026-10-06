@@ -1180,7 +1180,8 @@ D-MO-13. When: a second crate is due (D-MO-08 lists the reasons). This is T3 wor
 first (docs/dev/rust-conventions.md, Crates).
 
 Shortcut: generate a workspace project with the same values into a temporary directory and copy
-its two manifests (`Cargo.toml`, `crates/<name>/Cargo.toml`) and its AGENTS.md lines.
+its two manifests (`Cargo.toml`, `crates/<name>/Cargo.toml`), its AGENTS.md lines and its
+`cargo new crates/*` allow pair from `.claude/settings.json`.
 `cargo generate rust --name <name> --values-file values.toml --destination <temp dir>` with
 `layout = "workspace"` in the `[values]` block copied from ADR 0001.
 
@@ -1259,13 +1260,22 @@ By hand, from the project root, with the work committed:
    - `<name>`: TODO(owner): its job and invariants.
    ```
 
-5. README.md, Conventions: change `layout = single` to `layout = workspace` and mention the ADR.
-6. Run `just verify`. The recipes already pass `--workspace`, and ci.yml needs no change.
+5. `.claude/settings.json`: add to `allow`, after the branch rules, the pair a workspace
+   generation has (D-CC-02, D-CC-03):
+
+   ```json
+   "Bash(cargo new crates/*)", "PowerShell(cargo new crates/*)",
+   ```
+
+6. README.md, Conventions: change `layout = single` to `layout = workspace` and mention the ADR.
+7. Run `just verify`. The recipes already pass `--workspace`, and ci.yml needs no change.
 
 Checked: verified on an app. After these steps the manifests and AGENTS.md were byte-identical
 to a fresh workspace generation with the same values, Cargo.lock was unchanged, `git status`
-showed the moves as renames, and `just verify` passed. The remaining differences were README.md
-and ADR 0001, which steps 5 and the ADR cover.
+showed the moves as renames, and `just verify` passed. settings.json also differs, by the allow
+pair of step 5: that check did not catch it, and step 5 was added on 2026-10-05 after
+bevy_galaxy's hand conversion missed the pair (not re-run since). README.md and ADR 0001 differ
+too, which step 6 and the ADR cover.
 
 ### default-members
 

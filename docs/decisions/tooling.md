@@ -791,7 +791,8 @@ the other paths are files of this repository.
   nextest `--cargo-profile ci`); an empty `test_features`; in CI the Linux system libraries
   (`runner.os == 'Linux'` only) and `timeout-minutes: 40` for verify and msrv, replacing the 30
   and 20 of the other kinds (D-TL-24); never `--features dev` in CI; the Bevy section of
-  AGENTS.md; a `just dev` ask rule beside `cargo run`'s, because a rule matches the command Claude
+  AGENTS.md, including a line to check `git diff Cargo.toml` after `cargo remove`; a `just dev`
+  ask rule beside `cargo run`'s, because a rule matches the command Claude
   writes, not the `cargo run` the recipe runs (D-CC-02); no rendered `Cargo.lock` (D-TL-15).
   Lints: D-TL-06.
 - **Default / option:** `kind` = `bevy`. The `kind` prompt itself is recorded under D-CG-04 and
@@ -800,7 +801,14 @@ the other paths are files of this repository.
   Bevy's setup guide recommends the dev profile split and dynamic linking while developing
   ([Bevy setup](https://bevy.org/learn/quick-start/getting-started/setup/)); `wgpu-types` debug
   assertions cost heavily in debug builds
-  ([bevy#14291](https://github.com/bevyengine/bevy/issues/14291)). nextest's own `--profile`
+  ([bevy#14291](https://github.com/bevyengine/bevy/issues/14291)). `cargo remove` then deletes
+  that override: its clean-up drops every `[profile.*.package.<name>]` table, glob keys such as
+  `"*"` aside, whose name matches no direct dependency of a workspace member, and `wgpu-types` is
+  a transitive one (`gc_workspace` in
+  [cargo's remove command](https://github.com/rust-lang/cargo/blob/master/src/bin/cargo/commands/remove.rs),
+  read on its master branch 2026-10-05); bevy_galaxy lost it that way when it removed `flate2`
+  (observed 2026-10-04). A comment beside the table would go with it, hence the AGENTS.md line.
+  nextest's own `--profile`
   selects a nextest profile, hence `--cargo-profile` (verified with `--help`). `dev` outside
   `default` means a plain `cargo build --release` never ships a binary that needs
   `libbevy_dylib`. With `dynamic_linking`, doctests need the toolchain's library directory on
@@ -823,7 +831,8 @@ the other paths are files of this repository.
 - **Enforced by:** `scripts/check_project.py`: the dependency, the `dev` feature's names and its
   absence from `default`, the exact profiles, the apt packages and the 40-minute timeout exactly
   for bevy, no `--features dev` in ci.yml, the justfile's profile variables with and without
-  `CI`, the `just dev` ask pair, and `cargo run` and `just dev` never allowed or denied. Resolve
+  `CI`, the `just dev` ask pair, `cargo run` and `just dev` never allowed or denied, and the
+  `cargo remove` line exactly for bevy. Resolve
   row `r01` (Bevy's tree resolves and passes cargo-deny); `MATRIX_BEVY_BUILD=1` compiles one Bevy
   row; template CI's weekly `bevy` job does the same on Ubuntu. Not launching the game rests on
   AGENTS.md and the `cargo run` and `just dev` ask rules; running the built binary directly is
@@ -831,7 +840,7 @@ the other paths are files of this repository.
 - **Revisit when:** Every Bevy minor (release checklist step 3; dated: Bevy 0.20.0-rc.2 was on
   crates.io on 2026-09-28), or when `bevy_lint` releases a version for the pinned Bevy.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the `just dev` ask rule.
+  review: the `just dev` ask rule; revised 2026-10-05: the `cargo remove` line.
 
 ## D-TL-29 Tool doctor and setup
 - **Decision:** `just doctor` prints the versions of rustc, cargo, just, cargo-nextest and

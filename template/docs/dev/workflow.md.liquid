@@ -41,7 +41,22 @@ Merge only when asked.
 default branch if it doesn't exist. Never commit to the default branch: the user merges `dev` into
 it. Make other branches only when the user asks.
 {%- elsif branch_model == "trunk" -%}
-**Branches** (branch model `trunk`). All work is committed on the default branch. Make other
+**Branches** (branch model `trunk`). Work is committed on the default branch. An experiment, work
+whose outcome is uncertain and may be dropped (a technique being tried, a prototype, a performance
+idea that may not pay off), goes on its own `exp/<slug>` branch: its plan's Branch field names it,
+so the user's approval of the plan settles it, and the user may also ask for one.
+{%- if commit_policy == "never" %} Step 4 makes
+the branch from the default branch.
+{%- else %} Step 4 commits
+the approved plan on the default branch and makes the branch from that commit, so the plan's record
+stays on the default branch whatever becomes of the experiment.
+{%- endif %} A task continues an experiment when
+the user says so or when it belongs to an unfinished plan whose Branch field names it; ask when
+unsure. Other T0/T1 work goes on the default branch and starts an experiment only when the user
+asks for one. The user
+decides when an experiment merges into the default branch or is dropped; a dropped experiment's
+plan moves to docs/plans/done/ on the default branch with Status abandoned, its branch name and the
+last Progress from the branch. Either way the branch stays until the user deletes it. Make other
 branches only when the user asks. Keep every commit green: no branch absorbs a broken state.
 {%- endif %}
 
@@ -70,6 +85,11 @@ Each step ends with its exit condition: what must be true before moving on.
    Before editing anything, be on `dev` (create it from the default branch if it doesn't exist), so
    the baseline below is recorded there; if uncommitted changes block the switch or aren't yours,
    stop and ask, and never stash or discard them.
+{%- elsif branch_model == "trunk" %}
+   Before editing anything, be on the task's branch (section 1): the default branch, or the
+   `exp/<slug>` branch of an experiment the task continues, so the baseline below is recorded
+   there; if uncommitted changes block the switch or aren't yours, stop and ask, and never stash or
+   discard them.
 {%- endif %}
    Read the code you will change, its callers and tests, and the ADRs for the area. For T1-T3,
    record a baseline of failing checks by running each recipe of `just verify` on its own
@@ -84,9 +104,18 @@ Each step ends with its exit condition: what must be true before moving on.
 4. **Prepare.** Be on
 {%- if branch_model == "feature" %} a new `feat/<slug>` branch (section 1)
 {%- elsif branch_model == "dev" %} the `dev` branch (section 1)
-{%- elsif branch_model == "trunk" %} the default branch
+{%- elsif branch_model == "trunk" %} the plan's branch (section 1)
 {%- endif %} with a clean tree, or with the
-   user's changes acknowledged. Record the base commit, `git rev-parse HEAD` before the first
+   user's changes acknowledged.
+{%- if branch_model == "trunk" %}
+{%- if commit_policy == "never" %}
+   For a new experiment, create `exp/<slug>` from the default
+   branch.
+{%- else %}
+   For a new experiment, commit the approved plan on the default branch (step 10), then create
+   `exp/<slug>` from that commit.
+{%- endif %}
+{%- endif %} Record the base commit, `git rev-parse HEAD` before the first
    change, in the plan's Base field. *Exit:* on the right branch with a known baseline and base
    commit.
 5. **Red.** For new behaviour or a bug fix, write the test first and run it: it must fail, and for
@@ -135,9 +164,9 @@ Each step ends with its exit condition: what must be true before moving on.
     logical change in the report, structural changes apart (format in section 6). Never rewrite
     pushed history.
 {%- else %}
-10. **Commit.** As the commit policy in AGENTS.md step 10 says, on the branch that section 1 names
-    for every tier. One logical change per commit, step 8 green, no unrelated changes and none of
-    the user's uncommitted work. Message format in section 6. Never rewrite pushed history.
+10. **Commit.** As the commit policy in AGENTS.md step 10 says, on the task's branch (section 1).
+    One logical change per commit, step 8 green, no unrelated changes and none of the user's
+    uncommitted work. Message format in section 6. Never rewrite pushed history.
 {%- endif %}
 11. **Report and record.** Lead with the outcome. Then: what was verified (command and result) and
     what was not; deviations from the plan and why; follow-ups and problems noticed out of scope.
@@ -296,16 +325,22 @@ Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny)
 ## 7. Actions that need the user's go-ahead
 <!-- D-CC-02, D-WF-07, D-WF-10, D-TL-02 -->
 
-Deleting files or branches you didn't create; git commands that discard uncommitted work
-(`git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean`);
-force-push, amending or rebasing pushed commits; pushing, merging, opening or commenting on PRs and
-issues; publishing crates;
+Deleting files or branches you didn't create; git commands that discard work (`git reset --hard`,
+`git checkout -- <path>`, `git restore`, `git stash`, `git clean`, and `git switch` or
+`git checkout` with `-f`, `--force`, `--discard-changes`, `-C` or `-B`); force-push, amending or
+rebasing pushed commits; pushing, merging, opening or commenting on PRs and issues; publishing
+crates;
 {%- if kind != "lib" %}
 running the program (`cargo run`{% if kind == "bevy" %}, `just dev`{% endif %} or the built binary);
 {%- endif %}
 changing global git or tool config; adding, removing or upgrading dependencies; changing MSRV or
 edition; editing CI, lint, format, deny or toolchain config or the justfile. Never bypass a safety
 check (`--no-verify`, deleting a lock file) to get past an obstacle.
+
+The permission rules in .claude/settings.json keep those `git switch` and `git checkout` flags
+from riding on the branch allow rules, except a `-C` or `-B` written right after `git switch` or
+`git checkout` from PowerShell: PowerShell rules ignore case, so no rule can tell it from the
+allowed `-c` or `-b`, and only this list stops it.
 
 {% if kind == "lib" -%}
 A toolchain bump (a Dependabot pull request or by hand) leaves `rust-version` alone: in a library

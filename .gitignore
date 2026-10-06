@@ -11,6 +11,8 @@
 /CLAUDE.local.md
 /.claude/worktrees/
 /.claude/agent-memory-local/
+/.claude/scheduled_tasks.json
+/.claude/scheduled_tasks.lock
 
 # The scripts' bytecode cache
 __pycache__/
