@@ -21,8 +21,8 @@ The file is longer than one read for an agent. Sections 1 to 10 are the guide. T
 comes last and is most of the file: read it one area table at a time (each starts at a
 `### <area>:` heading and stands on its own), or search for a decision ID such as `D-TL-01`.
 
-Status: version 0.1.0 is commit a124d46 (its `v0.1.0` tag is the maintainer's to add; ADR 0001's
-record links need the tags); version 0.2.0 is in progress ([CHANGELOG.md](CHANGELOG.md)). Checked on Windows 11 with cargo-generate 0.23.7;
+Status: version 0.2.0 ([CHANGELOG.md](CHANGELOG.md)); the `v0.1.0` (commit a124d46) and `v0.2.0`
+tags are the maintainer's to add, and ADR 0001's record links need them. Checked on Windows 11 with cargo-generate 0.23.7;
 [Known limitations](#known-limitations) lists what has not run yet.
 
 Contents:

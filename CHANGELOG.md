@@ -13,8 +13,10 @@ patch when it fixes one.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-02
+
 What a generated project learned from Nebula's first month
-(docs/plans/2026-11-02-carry-back-nebula.md); to be tagged `v0.2.0`.
+(docs/plans/done/2026-11-02-carry-back-nebula.md).
 
 ### Added
 

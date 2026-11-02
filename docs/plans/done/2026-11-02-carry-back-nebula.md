@@ -1,5 +1,5 @@
 # Carry Nebula's first month back into the template (v0.2.0)
-Status: approved
+Status: done
 Tier: T2        ADR: the decision records this plan adds and amends (Decisions)        Branch: main        Base: a124d46
 
 ## Goal
@@ -310,3 +310,15 @@ Each step is one commit, made when you ask (this repository's rule), with `just 
     commit and the Known limitations date. Minor, left: the app and lib build rows now fetch
     thiserror and anyhow from the registry (recorded in D-TL-38); the D-TL-38 comment in
     cargo-generate.toml stands alone.
+  - After the fixes: `just check-decisions` ok (121 rows); `just matrix` (render) PASS, 65 rows
+    in 68 s; `MATRIX_FILTER='p01|l01' MATRIX_OFFLINE=0 just matrix-full` PASS (a build row and a
+    lock row, 21 s).
+- 2026-11-02, step 8: `TEMPLATE_VERSION` 0.2.0; CHANGELOG's `[Unreleased]` becomes
+  `[0.2.0] - 2026-11-02` with a new empty `[Unreleased]`; the README's status line; this plan to
+  `done/`. Checklist items 1-2 (the pin stays 1.99.0, the user's choice, so no new toolchain to
+  lint on), 7 (run above), 9 and 10 (the adherence log's row) are done; item 8 (the interactive
+  prompt check in a real terminal) and 11 (the `v0.1.0` tag on a124d46, the `v0.2.0` tag on the
+  release commit, and the push) are the user's; items 3-6 (Bevy, action SHAs, tool pins,
+  cargo-generate floor) were left to the user by the plan. Open, outside this plan: the weekly
+  template CI's two failures (the `latest` matrix jobs' abort rows, the Bevy job's bus error),
+  and `r01` offline until the registry cache holds an unyanked `clipboard-win`.

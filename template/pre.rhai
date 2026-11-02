@@ -21,7 +21,7 @@
 // script function cannot see variables declared outside it.
 
 // D-CG-18: bumped by the release checklist (docs/maintaining.md in the template repository).
-const TEMPLATE_VERSION = "0.1.0";
+const TEMPLATE_VERSION = "0.2.0";
 
 // D-CG-02, D-DL-05: where the template lives; ADR 0001 links the decision records at
 // `<repo>/blob/v<version>/docs/decisions/<area>.md`, so a release tag is `v` and the version.
