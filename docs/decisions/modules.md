@@ -154,7 +154,9 @@ and [judgement] marks a design call.
   Members inherit every package field and declare `[lints] workspace = true`; new crates come from
   `cargo new crates/<name> --lib`. Profiles stay at the root. A member never overrides
   `default-features` of an inherited dependency; the workspace table sets it.
-- **Default / option:** `layout` = `single` (default) | `workspace`; prompted.
+- **Default / option:** `layout` = `single` (default) | `workspace`; prompted. The README
+  recommends `workspace` for a Bevy game (`-d layout=workspace`, or pinned in a favorite); the
+  prompt has one static default for every kind.
 - **Why:** A virtual root keeps `src/` out of the root and treats every member alike [documented:
   matklad, [Large Rust Workspaces](https://matklad.github.io/2021/08/22/large-rust-workspaces.html)].
   A virtual workspace has no package edition to infer the resolver from, so it must set `resolver`
@@ -164,10 +166,17 @@ and [judgement] marks a design call.
   that sets `default-features` on an inherited dependency is a hard error on Cargo 1.96 [verified];
   Cargo 1.99 allows it on edition 2024 (dated fact, from the
   [Cargo changelog](https://doc.rust-lang.org/nightly/cargo/CHANGELOG.html)), so the rule that works
-  on both stays. `single` is the default because one package is the right start (D-MO-08).
+  on both stays. `single` is the default because one package is the right start (D-MO-08) for an
+  application or a library; a Bevy game outgrows it early: Nebula, generated `single` on
+  2026-10-03, became a workspace the next day (its ADR 0002), because its simulation crates must
+  build without the renderer, and later grouped its crates by role [own repositories]. A per-kind
+  prompt default would need `layout` declared as a conditional placeholder per kind, which the
+  interactive check of the release checklist has not covered, so the recommendation lives in the
+  README and the user's favorite (D-CG-15) [judgement, 2026-11-02].
 - **Alternatives:** A root package plus members (Bevy, Cargo), rejected because the main crate
   fills the root and plain commands skip the members; nested crate folders; a separate template or
-  `sub_templates` per layout (D-CG-10).
+  `sub_templates` per layout (D-CG-10); `workspace` as the default for every kind (against
+  D-MO-08 for apps and libraries); a per-kind prompt default (unverified cargo-generate behaviour).
 - **Implemented in:** `template/Cargo.toml.liquid` (workspace branch, with the commented
   `default-members` stanza of D-TL-33); `template/crates/{{project-name}}/Cargo.toml.liquid`;
   `template/post.rhai` (the move, D-CG-10); `template/cargo-generate.toml` (`layout`, and `crates`
@@ -181,8 +190,10 @@ and [judgement] marks a design call.
   `l02` adds a member with `cargo new` and checks the D-TL-15 lock behaviour.
 - **Revisit when:** Cargo's `missing_lints_inheritance` lint becomes stable (still behind
   `-Zcargo-lints` in the changelog up to 1.100, a dated fact), so a member without
-  `[lints] workspace = true` would warn.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+  `[lints] workspace = true` would warn; or cargo-generate's conditional placeholders are verified
+  interactively, so the Bevy kind can preselect `workspace`.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): `workspace`
+  recommended for a Bevy game.
 
 ## D-MO-07 Visibility
 - **Decision:** Items are private or `pub(crate)` unless they are real API, and `unreachable_pub`

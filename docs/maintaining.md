@@ -41,7 +41,7 @@ Git Bash:
 | `s` | `commit_policy` x `stop_hook` (9, render only) | every `.claude/settings.json` and CLAUDE.md variant |
 | `e` | edge cases (7) | `--lib`, `--lib` beating `-d kind=app`, a 56-character name, a snake_case name, `customize = true` with every option at "preset", toolchain spellings |
 | `v` | value sources (1) | D-CG-15: user `[values]`, a favorite, the values-file variable, `CARGO_GENERATE_VALUE_*`, `--values-file` and `--define` in one generation, each beating the one before, and `CARGO_GENERATE_TEMPLATE_VALUES` doing nothing |
-| `l` | lockfile (2) | D-TL-15: under `CI=true` the rendered lock is used as is and a stale lock fails; without CI cargo updates it |
+| `l` | lockfile (2) | D-TL-15: a local `just lint` writes the lock (no kind ships one, D-TL-38); under `CI=true` it is used as is and a stale lock fails; without CI cargo updates it |
 | `r` | resolve (1) | a Bevy project's first cargo command writes Cargo.lock, and cargo-deny accepts its dependency tree, without compiling |
 | `x` | abort (10) | an invalid option value, a toolchain or `rust_version` below the floor (D-TL-01, D-TL-02), or a name that is no valid crate name (D-CG-13) aborts generation, and a phrase of the message appears after the log's `Error` line; the name rows are named by the bad name itself |
 
@@ -54,7 +54,7 @@ Each row has a mode. In the render tier every mode but `abort` and `sources` onl
 | Mode | Full tier adds |
 |---|---|
 | `render` | nothing |
-| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); the rendered Cargo.lock is byte-identical to what cargo writes; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`, a misspelled lint name in Cargo.toml fails `just lint`, and a red test with a warning stub still runs under `just test-one`); smoke tests of the Stop hook (run exactly as settings.json states it, also inside a parent repository and in a worktree) and of `.githooks/pre-commit` |
+| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); a Cargo.lock exists after the first build; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`, a misspelled lint name in Cargo.toml fails `just lint`, and a red test with a warning stub still runs under `just test-one`); smoke tests of the Stop hook (run exactly as settings.json states it, also inside a parent repository and in a worktree) and of `.githooks/pre-commit` |
 | `lock` | the D-TL-15 behaviour above |
 | `resolve` | `cargo metadata`, then `cargo deny check bans licenses sources` |
 | `sources` | (both tiers) generation from every value source at once, then the static checks against `SOURCES_EXPECT` |
@@ -186,8 +186,8 @@ Cell rules:
 - **Files**: `-`, or comma-separated code spans. A plain path is a path in the generated project,
   looked up under `template/` (the `.liquid` suffix is optional; write `<name>` for the
   project-name directory; globs work). A path starting with `/` is a repository path, such as
-  `/justfile`. Payload files that cannot carry an ID comment (`.claude/settings.json`, the skills,
-  `Cargo.lock`) must be listed in at least one row.
+  `/justfile`. Payload files that cannot carry an ID comment (`.claude/settings.json`, the skills)
+  must be listed in at least one row.
 - A `|` inside a cell is written `\|`.
 
 ### Records
@@ -222,13 +222,13 @@ with the new decision's ID.
 | TOML, YAML, justfile, shell, `.gitattributes`, `.gitignore`, `.editorconfig` | `# D-XX-NN` comment on or above the line |
 | Rhai | `// D-XX-NN` |
 | AGENTS.md, CLAUDE.md, docs/dev/*.md | inside a block HTML comment, which Claude Code strips; an ID in visible text costs tokens and fails the check |
-| JSON, skills, Cargo.lock | no comment; listed in the index's Files column |
+| JSON, skills | no comment; listed in the index's Files column |
 
 ### What `check_decisions.py` enforces
 
 Errors: no index; a malformed row; a placeholder without exactly one row; a shipped config file
 (TOML, YAML, Rhai, shell, justfile, git files, `.editorconfig`, the git hook, AGENTS.md,
-CLAUDE.md, docs/dev/*.md, JSON, skills, Cargo.lock) with no ID and no Files listing; an ID
+CLAUDE.md, docs/dev/*.md, JSON, skills) with no ID and no Files listing; an ID
 referenced anywhere in the repository without a row; an unknown area code; two rows or two
 records for one ID; an empty cell; a Decision, Why or Alternatives cell over its length; a link
 that misses its record; a record without a row or missing a field; a Files entry that does not

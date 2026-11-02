@@ -429,10 +429,10 @@ the other paths are files of this repository.
 ## D-TL-15 Lockfile policy
 - **Decision:** `Cargo.lock` is committed. The justfile passes `--locked` only when `CI` is set:
   `locked := if env("CI", "") != "" { "--locked" } else { "" }`. Locally cargo updates the lock as
-  needed, and the change is committed with the work. app and lib ship a rendered `Cargo.lock`
-  (one package, byte-identical to what cargo writes, D-CG-11); bevy ships none, its first build
-  writes the lock, and the generated README's first-commit steps run `just verify` before
-  `git add`.
+  needed, and the change is committed with the work. No kind ships a `Cargo.lock`: every kind has
+  dependencies (D-TL-38), and a rendered lock is exact only without them (D-CG-11, superseded),
+  so the first cargo command writes it, and the generated README's first-commit steps run
+  `just verify` before `git add`.
 - **Default / option:** No option.
 - **Why:** GitHub Actions sets `CI=true`, so CI still fails on a missing or stale lock, which is
   what `--locked` is for ("such as in CI pipelines",
@@ -443,19 +443,20 @@ the other paths are files of this repository.
   rule is that the lockfile is part of the change.
 - **Alternatives:** `--locked` everywhere (keeps both traps). A mandatory `just setup` step that
   writes the lock (forgettable). Running cargo from post.rhai (needs `--allow-commands`).
-- **Implemented in:** the `locked` variable in `template/justfile.liquid`;
-  `template/Cargo.lock.liquid`; the `kind == "bevy"` ignore in `template/cargo-generate.toml`;
-  Done means in `template/AGENTS.md.liquid`; First commit in `template/README.md.liquid`; the
-  `Edit(Cargo.lock)` deny rule in `.claude/settings.json`.
-- **Enforced by:** `test-matrix.sh`: build rows require the rendered lock to be unchanged after
-  `just verify`; lock rows `l01` and `l02` check that `CI=true just lint` keeps the lock, fails
-  with `--locked` once it is stale (a version bump; a new member) and that a local `just lint`
-  updates it; resolve row `r01` checks that a bevy project's first cargo command writes it.
-  `scripts/check_project.py`: `locked` evaluates per `CI`, the lock holds one package, and bevy
-  has none. `.claude/settings.json` denies `Edit(Cargo.lock)`.
-- **Revisit when:** A kind with dependencies other than bevy is added (a rendered lock is exact
-  only without dependencies), or Cargo changes how `--locked` behaves.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Implemented in:** the `locked` variable in `template/justfile.liquid`; no `Cargo.lock` in
+  `template/cargo-generate.toml`'s `include`; Done means in `template/AGENTS.md.liquid`; First
+  commit in `template/README.md.liquid` (every kind); the `Edit(Cargo.lock)` deny rule in
+  `.claude/settings.json`.
+- **Enforced by:** `test-matrix.sh`: build rows require a `Cargo.lock` after `just verify`; lock
+  rows `l01` and `l02` write the lock with a local `just lint`, then check that `CI=true just lint`
+  keeps it, fails with `--locked` once it is stale (a version bump; a new member) and that a local
+  `just lint` updates it; resolve row `r01` checks that a bevy project's first cargo command
+  writes it. `scripts/check_project.py`: `locked` evaluates per `CI`, and no project has a lock at
+  generation. `.claude/settings.json` denies `Edit(Cargo.lock)`.
+- **Revisit when:** Cargo changes how `--locked` behaves, or a kind becomes dependency-free again
+  (a rendered lock is then exact for it, D-CG-11).
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): no kind ships a
+  lock.
 
 ## D-TL-16 Test runner
 - **Decision:** `just test` runs `cargo nextest run --workspace` and then
@@ -1124,4 +1125,33 @@ the other paths are files of this repository.
 - **Enforced by:** Instruction only. `scripts/check_project.py` checks that the Tests section
   exists on every matrix row.
 - **Revisit when:** nextest shares fixtures across tests, or a project moves to another runner.
+- **Status:** accepted, template v0.2.0, 2026-11-02.
+
+## D-TL-38 Error crates from the start
+- **Decision:** Every kind depends on `thiserror` (typed errors in the library), and app and bevy
+  also on `anyhow` (context at the program's edge), from generation; in a workspace the versions
+  live in `[workspace.dependencies]` and the member inherits them. With dependencies in every
+  kind no rendered `Cargo.lock` ships: the first cargo command writes it, and the generated
+  README's first-commit steps run `just verify` before `git add`, as the Bevy kind already did.
+- **Default / option:** No option; `anyhow` renders for `app` and `bevy`.
+- **Why:** rust-conventions prescribes both crates, yet v0.1.0 left adding them a dependency
+  decision; Nebula wrote hand-rolled `impl Error`s and `Result<_, String>` across eleven crates
+  before adopting them a month in (its ADR 0027, 2026-10-30), a conversion every project would
+  repeat [own repositories]. Both are the ecosystem's standard pair for the two sides of an error
+  ([thiserror](https://docs.rs/thiserror), [anyhow](https://docs.rs/anyhow)). A rendered lock is
+  exact only without dependencies (D-CG-11), so it goes: cargo writes the lock on the first
+  command and `--locked` applies only in CI (D-TL-15), so nothing breaks locally; the matrix's
+  build and lock rows check the first build writes it.
+- **Alternatives:** Leaving them to the first error type (Nebula's month); `thiserror` alone
+  everywhere (the binary's edge then wraps by hand); a rendered lock with pinned dependency
+  versions and checksums (one per kind, stale from the day it is written).
+- **Implemented in:** `template/Cargo.toml.liquid`; `template/crates/{{project-name}}/Cargo.toml.liquid`;
+  `template/cargo-generate.toml` (no `Cargo.lock` in `include`, no Bevy ignore); the Errors line
+  of `template/AGENTS.md.liquid`; Errors and panics in `template/docs/dev/rust-conventions.md`;
+  First commit in `template/README.md.liquid`.
+- **Enforced by:** `scripts/check_project.py`: exactly these dependencies per kind and layout, and
+  no `Cargo.lock` at generation; `test-matrix.sh`'s build rows (a lock exists after `just verify`)
+  and lock rows (D-TL-15).
+- **Revisit when:** The skeleton code gains an error type (it then uses them), or a kind should
+  stay dependency-free.
 - **Status:** accepted, template v0.2.0, 2026-11-02.

@@ -31,8 +31,9 @@ Rows (D-CG-16):
      favorite, the values-file variable, CARGO_GENERATE_VALUE_*, --values-file and --define, each
      beating the one before (D-CG-15); test-matrix.sh writes the files, SOURCES_EXPECT below is
      what must win;
-  l  the lockfile policy of D-TL-15: under CI=true the rendered lock is used as is and a stale
-     lock fails, while without CI cargo updates it;
+  l  the lockfile policy of D-TL-15: a local just lint writes the lock (no kind ships one,
+     D-TL-38); under CI=true it is used as is and a stale lock fails, while without CI cargo
+     updates it;
   r  a bevy project resolved without compiling: the first cargo command creates Cargo.lock, and
      cargo-deny checks the licences of the real dependency tree;
   x  values that must abort generation: bad option values, toolchains and rust-versions below the

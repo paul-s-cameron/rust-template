@@ -57,6 +57,12 @@ test = false
 {%- endif %}
 
 {% if layout == "workspace" %}[workspace.dependencies]{% else %}[dependencies]{% endif %}
+# D-TL-38: the error crates the conventions ask for (docs/dev/rust-conventions.md, Errors and
+# panics): typed errors in the library{% if kind != "lib" %}, anyhow with context at the program's edge{% endif %}.
+{%- if kind != "lib" %}
+anyhow = "1"
+{%- endif %}
+thiserror = "2"
 {%- if kind == "bevy" %}
 # D-TL-28: the template's Bevy minor version. Read the release's migration guide before raising it.
 bevy = "0.19"

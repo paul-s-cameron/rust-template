@@ -369,9 +369,16 @@ build_row() {
 # brings the lock up to date (so `cargo new crates/x` needs no extra step locally).
 lock_row() {
   local dir=$1 name=$2 expect=$3 log="$logs/$2.lock.log"
+  # D-TL-38: no kind ships a lock; a local command writes it first (D-TL-15).
+  if ! run_just "$dir" lint >"$log" 2>&1; then
+    bad "$name: just lint without CI fails on a fresh project"
+    tail -n 20 "$log" | indent
+    return
+  fi
+  [[ -f $dir/Cargo.lock ]] || { bad "$name: the first just lint wrote no Cargo.lock (D-TL-15)"; return; }
   cp "$dir/Cargo.lock" "$logs/$name.lock"
-  if ! CI=true just --justfile "$dir/justfile" --working-directory "$dir" lint >"$log" 2>&1; then
-    bad "$name: CI=true just lint fails on a fresh project"
+  if ! CI=true just --justfile "$dir/justfile" --working-directory "$dir" lint >>"$log" 2>&1; then
+    bad "$name: CI=true just lint fails with the lock the first build wrote"
     tail -n 20 "$log" | indent
     return
   fi

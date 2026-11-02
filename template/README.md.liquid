@@ -32,7 +32,9 @@ records under `.claude/skills/run-<name>/` to check the running program.
 `just dev` runs the game with Bevy linked dynamically and its dev tools on, for fast rebuilds.
 On Linux, install [Bevy's system dependencies](https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md)
 first. On Windows, keep the project's path short: Bevy's build fails once the target directory's
-path passes about 160 characters.
+path passes about 160 characters.{% if layout == "single" %} A game outgrows one package early: as
+soon as a crate must build without the renderer (a simulation, a server), follow the
+single-to-workspace recipe in docs/dev/rust-conventions.md, Crates.{% endif %}
 {%- endif %}
 
 ### First commit
@@ -49,10 +51,8 @@ workspace. In those cases `git add` stages into the outer repository, if there i
 `git init` here first if this project should have its own repository;
 `git rev-parse --show-toplevel` shows which repository git will use.
 {%- endif %}
-{%- if kind == "bevy" %}
 The first build writes Cargo.lock, which belongs in the first commit{% if ci != "none" %} (CI builds with
 `--locked`){% endif %}, so run `just verify` before you add the files.
-{%- endif %}
 
 ```sh
 {% if is_init %}git init   # skip if this directory is already a repository's root

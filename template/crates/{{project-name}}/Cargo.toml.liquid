@@ -22,6 +22,11 @@ test = false
 {%- endif %}
 
 [dependencies]
+# D-TL-38: the error crates, with their versions at the root.
+{%- if kind != "lib" %}
+anyhow.workspace = true
+{%- endif %}
+thiserror.workspace = true
 {%- if kind == "bevy" %}
 bevy.workspace = true
 

@@ -322,8 +322,6 @@ def destination(rel, p):
     rules = [
         (out.endswith("src/main.rs") and o["kind"] == "lib",
          "kind = lib has no main.rs (D-MO-09)"),
-        (out == "Cargo.lock" and o["kind"] == "bevy",
-         "kind = bevy creates its lock on the first build (D-TL-15)"),
         (out.startswith("crates/") and not p.ws, "layout = single has no crates/ (D-MO-06)"),
         (out.startswith(".claude/hooks/") and out != ".claude/hooks/stop-check.sh",
          "the only hook script is stop-check.sh (D-CC-08 dropped the per-edit formatter)"),
@@ -401,7 +399,7 @@ def check_files(p):
         p.expect(p.exists(rel), f"{rel}: missing (section 4.2)")
     want = {
         m + "src/main.rs": o["kind"] != "lib",
-        "Cargo.lock": o["kind"] != "bevy",
+        "Cargo.lock": False,  # D-TL-38, D-TL-15: the first cargo command writes it
         ".github/workflows/ci.yml": o["ci"] != "none",
         ".github/dependabot.yml": o["ci"] != "none",
         ".github": o["ci"] != "none",
@@ -525,28 +523,28 @@ def check_manifests(p):
         p.expect(bins == [{"name": name, "path": "src/main.rs", "test": False}],
                  f"manifest: [[bin]] must be exactly name = {name!r}, path = \"src/main.rs\", "
                  "test = false (D-TL-36)")
+    # D-TL-38: the error crates from the start, bevy for its kind, and nothing else; in a
+    # workspace the versions live at the root and the member inherits them (D-MO-06).
+    want_deps = {"thiserror"} | ({"anyhow"} if o["kind"] != "lib" else set())
     if o["kind"] == "bevy":
-        bevy = deps.get("bevy")
-        if isinstance(bevy, dict) and bevy.get("workspace") is True:
-            bevy = lookup(root, "workspace.dependencies.bevy")
-        p.expect(bevy is not None, "bevy: no bevy dependency (D-TL-28)")
+        want_deps.add("bevy")
+    p.expect(set(deps) == want_deps,
+             f"dependencies {sorted(deps)}, expected {sorted(want_deps)} (D-TL-38, D-TL-28)")
+    p.expect(not dev_deps, "the skeleton has no dev-dependencies")
+    if p.ws:
+        for dep in sorted(want_deps & set(deps)):
+            p.expect(deps[dep] == {"workspace": True},
+                     f"member manifest: {dep} must be {{ workspace = true }} (D-MO-06)")
+            p.expect(lookup(root, f"workspace.dependencies.{dep}") is not None,
+                     f"Cargo.toml: no [workspace.dependencies] entry for {dep} (D-MO-06)")
+    if o["kind"] == "bevy":
         p.expect(sorted(features.get("dev", [])) == sorted(BEVY_DEV_FEATURE),
                  f"bevy: features.dev = {features.get('dev')!r}, expected {BEVY_DEV_FEATURE}")
         p.expect("dev" not in features.get("default", []),
                  "bevy: the dev feature must stay out of default (D-TL-28)")
         compare(p, "bevy profiles (D-TL-28)", root.get("profile", {}), BEVY_PROFILES)
     else:
-        p.expect(not deps and not dev_deps,
-                 "app and lib start with no dependencies (the rendered Cargo.lock has one package)")
         p.expect("profile" not in root, "app and lib use Cargo's default profiles (D-TL-27)")
-
-    if o["kind"] != "bevy":
-        lock = p.toml("Cargo.lock")
-        if lock is not None:
-            p.expect(lock.get("version") == 4, "Cargo.lock: version must be 4")
-            names = [pk.get("name") for pk in lock.get("package", [])]
-            p.expect(names == [name],
-                     f"Cargo.lock: packages {names}, expected [{name!r}] (D-TL-15)")
 
 
 # --- configs -------------------------------------------------------------------------------------

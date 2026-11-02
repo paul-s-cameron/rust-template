@@ -16,7 +16,8 @@ these rules; this file has the detail.
 - Error messages: lowercase, no trailing period. A wrapped error is either the `source()` or part of
   the message, not both.
 - Binaries: anyhow, with `.context(...)` at each layer, printed as `{error:#}` (the error and its
-  causes on one line). Adding thiserror or anyhow is a dependency decision like any other.
+  causes on one line). thiserror is a dependency from the start, and so is anyhow in an
+  application.
 - Panics mean bugs. An `expect("...")` message states who guaranteed the precondition ("because
   `load` validated the config"); when no one did, handle the `Err` instead. Public functions that
   can panic document `# Panics`; fallible ones document `# Errors`.

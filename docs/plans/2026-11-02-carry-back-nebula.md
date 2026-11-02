@@ -242,3 +242,21 @@ Each step is one commit, made when you ask (this repository's rule), with `just 
     D-TL-28, D-WF-09, D-WF-12 revised. `just check-decisions` ok (119 rows);
     `just matrix` (render) PASS, 65 rows in 65 s. The rendered line range is measured at
     step 7.
+- 2026-11-02, step 5: `thiserror` in every kind and `anyhow` in app and bevy, at the root in a
+  workspace and inherited by the member; the Errors line and rust-conventions say so.
+  - **Deviation, the lock:** the plan said `Cargo.lock.liquid` is written again; a rendered lock
+    is exact only without dependencies (D-CG-11, whose own Revisit line said to drop it when the
+    skeleton gains one), so no kind ships a lock now: the first cargo command writes it, as the
+    Bevy kind already did. `cargo-generate.toml` loses the lock from `include` and the Bevy
+    ignore; `check_project.py` expects exactly the dependencies per kind and no lock at
+    generation; `test-matrix.sh`'s lock rows write the lock with a local `just lint` first. The
+    lock rows run in the full tier only, so this is unverified until step 7's `just matrix-full`.
+    D-CG-11 is superseded by the new D-TL-38; D-TL-15 revised.
+  - **Deviation, the Bevy layout:** `layout` is a prompted option with one static default, not a
+    preset-table value, so a per-kind default needs cargo-generate's conditional placeholders,
+    unverified interactively. The user chose (2026-11-02) to recommend instead: the README's
+    Kinds and options tables and the generated Bevy README say a game becomes a workspace early
+    and to generate with `-d layout=workspace` or pin it in the favorite. D-MO-06 revised;
+    D-CG-04 and the preset tables unchanged.
+  - `just check-decisions` ok (120 rows, 26 shipped config files); `just matrix` (render) PASS,
+    65 rows in 64 s.

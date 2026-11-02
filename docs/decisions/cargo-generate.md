@@ -296,9 +296,10 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Enforced by:** `scripts/check_project.py` (lock format 4 with exactly the project's package;
   absent for bevy); every build row compares the lock before and after `just verify` byte for
   byte; lock rows `l01`, `l02` and resolve row `r01` (D-TL-15).
-- **Revisit when:** The app or lib skeleton gains a dependency (drop the rendered lock then); Cargo
-  changes the lock format.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Revisit when:** A kind becomes dependency-free again, so a rendered lock is exact for it.
+- **Status:** superseded by D-TL-38, template v0.2.0, 2026-11-02: every kind gained the error
+  crates, so no rendered lock is exact and none ships; the first cargo command writes it
+  (D-TL-15).
 
 ## D-CG-12 Comma-safe settings JSON
 - **Decision:** In `template/.claude/settings.json.liquid` every conditional entry comes before an
