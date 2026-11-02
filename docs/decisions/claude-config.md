@@ -320,62 +320,45 @@ design call without outside evidence.
 
 ## D-CC-08 Stop hook option
 - **Decision:** Projects have no hooks by default. The advanced option `stop_hook` adds exactly one
-  Stop handler: `fmt` runs `cargo fmt --all` in exec form (no shell, so it works without Git Bash);
-  `check` runs `.claude/hooks/stop-check.sh` in shell form, which formats, then runs `cargo check
-  --workspace --all-targets` and blocks the end of the turn once, with exit 2, when it fails; its
-  message tells the agent to fix errors in its own changes and to name, not fix, errors in changes
-  that are not its own. The script runs only while `.rs` or `Cargo.toml` files differ from git
-  (untracked, unignored files count, so a new module triggers it), the user's uncommitted edits
-  included. It works from the root of the cargo workspace that contains Claude's current directory
-  (falling back to `CLAUDE_PROJECT_DIR`), so a project inside another repository and a worktree
-  session are both checked correctly; it lets the turn end when `stop_hook_active` is set, exits 0
-  outside a git repository, and exits 1 (a notice, not a block) when cargo is missing. No per-edit
-  formatting hook.
-- **Default / option:** `stop_hook` = `off` (preset for every kind) | `fmt` | `check`, behind
-  `customize` with `preset` as the first choice.
+  Stop handler: `fmt` runs `cargo fmt --all` in exec form (no shell, so it works without Git Bash).
+  No per-edit formatting hook. v0.1.0's third value, `check`, ran `.claude/hooks/stop-check.sh`
+  in shell form (format, then `cargo check --workspace --all-targets`, blocking the end of the
+  turn once with exit 2 while the working tree had uncommitted Rust changes, located through
+  `cargo locate-project --workspace` so a project inside another repository and a worktree
+  session were checked correctly) and is gone, with the script, its `post.rhai` deletion, its
+  CLAUDE.md line (stub missing items with `todo!()` so a red test compiles) and its smoke tests.
+- **Default / option:** `stop_hook` = `off` (preset for every kind) | `fmt`, behind `customize`
+  with `preset` as the first choice.
 - **Why:** All matching hooks run in parallel [doc: [hooks](https://code.claude.com/docs/en/hooks)],
-  so two Stop handlers would race on the same files; formatting therefore lives inside the check
-  script. Only exit 2 blocks, and a script that cannot start fails without blocking [doc: hooks].
-  Claude Code overrides a Stop hook that blocks eight times in a row, and a hook should exit early
-  when `stop_hook_active` is true [doc: [hooks guide](https://code.claude.com/docs/en/hooks-guide)].
-  Shell form runs in Git Bash on Windows [doc: hooks], whereas exec form would look `bash` up on
-  the Windows PATH, which can be the WSL launcher [verified]. A per-edit formatter rewrites files
-  between Claude's edits; formatting in the middle of a change is what caused the stale
-  `old_string` failures the developer hit [own repos]. A Stop `fmt` duplicates `verify` and CI
-  and reformats the user's hand edits every turn; a Stop `check` blocks the deliberate red step of
-  test-first work and costs minutes per turn on a Bevy-scale crate [judgement]. The Stop input
-  carries no list of the files a turn changed [doc: hooks], so the trigger is the working tree:
-  the user's uncommitted Rust edits are formatted and checked too, which is accepted because the
-  option is opt-in and off by default. The script locates the workspace with
-  `cargo locate-project --workspace` because cargo-generate 0.23.7 creates no repository for a
-  project generated inside another one, so the git toplevel is the outer repository, and
-  because `CLAUDE_PROJECT_DIR` stays at the main checkout in a worktree session while hooks run in
-  Claude's current directory [doc: hooks]; both earlier forms failed in a test (a bogus
-  "could not find Cargo.toml" block, and a silent pass on a worktree compile error) [verified].
-  Deviation from the design: the design worked from the git toplevel and described the block as
-  lasting while the check fails.
-- **Alternatives:** A Stop `fmt` hook on by default. A per-edit (PostToolUse) rustfmt hook. Separate
-  `format_hook` and `stop_gate` options, merged here into one option with three values. A
-  turn-start snapshot to check only the turn's own changes (needs a UserPromptSubmit hook, which
-  D-CC-07 rules out).
+  so the option yields one handler at most. A per-edit formatter rewrites files between Claude's
+  edits; formatting in the middle of a change is what caused the stale `old_string` failures the
+  developer hit [own repos]. A Stop `fmt` duplicates `verify` and CI and reformats the user's
+  hand edits every turn (the Stop input carries no list of the files a turn changed [doc: hooks]),
+  so it stays opt-in and off by default. `check` went in v0.2.0: in a month of use nobody chose it
+  (Nebula ran with `off`), it blocked the deliberate red step of test-first work and cost minutes
+  per turn on a Bevy-scale crate [judgement], and its script was the payload's only shell program,
+  with the template's longest smoke test (a clean tree, a compile error, `stop_hook_active`, a
+  parent repository and a worktree) guarding a value with no user. Shell form was needed for it
+  because exec form looks `bash` up on the Windows PATH, which can be the WSL launcher
+  [verified]; `fmt` has no such need.
+- **Alternatives:** A Stop `fmt` hook on by default. A per-edit (PostToolUse) rustfmt hook.
+  Keeping `check` (v0.1.0); separate `format_hook` and `stop_gate` options. A turn-start snapshot
+  to format only the turn's own changes (needs a UserPromptSubmit hook, which D-CC-07 rules out).
 - **Implemented in:** `template/cargo-generate.toml` (the `stop_hook` placeholder);
-  `template/pre.rhai` (preset `off`); `template/post.rhai` (deletes the script unless `check`);
-  `template/.claude/settings.json.liquid` (the `hooks` key, omitted when `off`);
-  `template/.claude/hooks/stop-check.sh`; `template/CLAUDE.md.liquid` (one line per hook value,
-  telling the agent under `check` to stub missing items with `todo!()` so a red test compiles).
+  `template/pre.rhai` (preset `off`); `template/.claude/settings.json.liquid` (the `hooks` key,
+  omitted when `off`); `template/CLAUDE.md.liquid` (the `fmt` line).
 - **Enforced by:** scripts/check_project.py: no `hooks` key when `off`, otherwise exactly one Stop
-  handler of the exact shape, the script present only with `check`, and the `CLAUDE.md` hook line
-  present only when a hook is on. In the full tier test-matrix.sh runs the handler exactly as
-  settings.json states it: `fmt` must format; `check` must exit 0 on a clean tree, 2 on a compile
-  error and 0 with `stop_hook_active`; inside a parent repository it must exit 0 on a valid edit
-  and 2 with the compiler's E0308 on a compile error; in a worktree whose main checkout is clean
-  it must exit 2 on a compile error.
+  handler of the exact exec-form shape, no `.claude/hooks/` directory, and the `CLAUDE.md` hook
+  line present only when the hook is on. In the full tier test-matrix.sh runs the `fmt` handler
+  exactly as settings.json states it and requires it to format a misformatted file; the abort row
+  `x09-dropped-stop-hook` requires `stop_hook = check` to abort naming the value.
 - **Revisit when:** Claude Code runs matching hooks in sequence, passes the changed files to Stop
   hooks, or a second hook option is added (switch the `hooks` key to the leading-separator pattern
   of D-CG-12).
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the script works from the cargo workspace, blocks once, and tells the agent what to do
-  with errors that are not its own.
+  with errors that are not its own; revised 2026-11-02 (v0.2.0): the `check` value and its script
+  are gone.
 
 ## D-CC-09 Default gate set
 - **Decision:** The default gates are: the `[lints.rust]` table on every build; the

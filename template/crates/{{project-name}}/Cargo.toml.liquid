@@ -5,9 +5,7 @@ name = "{{project-name}}"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-{%- if license == "Prosperity-3.0.0" %}
-license-file.workspace = true
-{%- elsif license != "proprietary" %}
+{%- if license != "proprietary" %}
 license.workspace = true
 {%- endif %}
 publish.workspace = true

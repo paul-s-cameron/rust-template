@@ -199,8 +199,6 @@ stay on the pinned toolchain.
              { "type": "command", "command": "just", "args": ["fmt"], "timeout": 120, "statusMessage": "just fmt" }
    ```
 
-   With `stop_hook = check`: in `.claude/hooks/stop-check.sh`, replace `cargo fmt --all` with
-   `just fmt`.
 5. AGENTS.md, Commands: add
 
    ```markdown
@@ -1195,7 +1193,7 @@ By hand, from the project root, with the work committed:
 
    Also move `benches/`, `examples/` and `build.rs` if they exist.
 2. Write `crates/<name>/Cargo.toml`. Add `license.workspace = true` after `rust-version` when the
-   project has a licence (`license-file.workspace = true` for Prosperity-3.0.0); move the
+   project has a licence; move the
    package's `[dependencies]`, `[dev-dependencies]` and `[features]` here, each dependency as
    `<crate>.workspace = true`.
 

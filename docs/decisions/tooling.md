@@ -949,41 +949,43 @@ the other paths are files of this repository.
 - **Status:** accepted, template v0.1.0, 2026-10-03.
 
 ## D-TL-32 Licence from one value
-- **Decision:** One value sets both the manifest's licence field and the LICENSE files.
+- **Decision:** One value sets both the manifest's `license` field and the LICENSE files.
   `proprietary` writes neither. `MIT OR Apache-2.0` writes `license` plus LICENSE-MIT and
-  LICENSE-APACHE; `MIT` and `Apache-2.0` write one file each. Differs from the design:
-  `Prosperity-3.0.0` is not an SPDX identifier (absent from SPDX license-list-data 3.29.0; its
-  spdx.org page returns 404; both checked 2026-10-03), so it writes
-  `license-file = "LICENSE.md"` (members: `license-file.workspace = true`) and `LICENSE.md`,
-  which is what Cargo's manifest reference gives for a nonstandard licence; the value keeps its
-  name. Two licence files are rendered: LICENSE-MIT's copyright line gets the year and the name
-  part of cargo-generate's `authors` (fallback: SPDX's `<copyright holders>`), and Prosperity's
-  Contributor line gets the name (fallback: `$name`). Prosperity's `Source Code: $address` stays
-  for the user to fill in, as the generated README says. LICENSE-APACHE is verbatim.
-- **Default / option:** `license` = `proprietary` | `MIT OR Apache-2.0` | `MIT` | `Apache-2.0` |
-  `Prosperity-3.0.0`; preset `proprietary` for app and bevy, `MIT OR Apache-2.0` for lib.
+  LICENSE-APACHE; `MIT` and `Apache-2.0` write one file each. LICENSE-MIT is rendered: its
+  copyright line gets the year and the name part of cargo-generate's `authors` (fallback: SPDX's
+  `<copyright holders>`); LICENSE-APACHE is verbatim. v0.1.0's fifth value, `Prosperity-3.0.0`,
+  is gone: it is not an SPDX identifier (absent from SPDX license-list-data 3.29.0; its spdx.org
+  page returns 404; both checked 2026-10-03), so it needed `license-file = "LICENSE.md"`
+  (members: `license-file.workspace = true`), a rename in `post.rhai`, a rendered contributor
+  line and a README section telling the user to fill in `Source Code: $address`.
+- **Default / option:** `license` = `proprietary` | `MIT OR Apache-2.0` | `MIT` | `Apache-2.0`;
+  preset `proprietary` for app and bevy, `MIT OR Apache-2.0` for lib.
 - **Why:** Three of the developer's repositories have a manifest licence that disagrees with
   their files (own repositories). A template that silently gives a private application MIT is a
   reported complaint ([ratatui/templates#118](https://github.com/ratatui/templates/issues/118)). Libraries follow the
   ecosystem's dual licence ([API guidelines](https://rust-lang.github.io/api-guidelines/necessities.html)).
-  Cargo's `license` takes SPDX expressions and `license-file` covers the rest
+  Cargo's `license` takes SPDX expressions
   ([manifest](https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields);
   [SPDX list](https://raw.githubusercontent.com/spdx/license-list-data/main/json/licenses.json)).
-  cargo-deny ignores the project's own unpublished crates (D-TL-18).
-- **Alternatives:** `MIT OR Apache-2.0` for every kind. No licence handling. `license =
-  "Prosperity-3.0.0"` (as designed; `license` takes SPDX expressions only).
+  cargo-deny ignores the project's own unpublished crates (D-TL-18). Prosperity went in v0.2.0
+  because in a month of use nobody chose it (Nebula is `proprietary`) and it was the one value
+  with a manifest key of its own, so every manifest, the README and the checker carried a branch
+  for it; a project that wants a non-SPDX licence adds `license-file` by hand.
+- **Alternatives:** `MIT OR Apache-2.0` for every kind. No licence handling. Keeping
+  `Prosperity-3.0.0` through `license-file` (v0.1.0).
 - **Implemented in:** `template/Cargo.toml.liquid`; `template/crates/{{project-name}}/Cargo.toml.liquid`;
-  `template/LICENSE-MIT`, `template/LICENSE-APACHE`, `template/LICENSE-PROSPERITY.md`; step 4 of
-  `template/post.rhai` (deletes or renames them); the `include` list in
-  `template/cargo-generate.toml`; the License section of `template/README.md.liquid`;
-  `[licenses.private]` in `template/deny.toml`; the row in
+  `template/LICENSE-MIT`, `template/LICENSE-APACHE`; step 3 of `template/post.rhai` (deletes
+  them by value); the `include` list in `template/cargo-generate.toml`; the License section of
+  `template/README.md.liquid`; `[licenses.private]` in `template/deny.toml`; the row in
   `template/docs/decisions/0001-template-baseline.md.liquid`.
-- **Enforced by:** `scripts/check_project.py` on every row: the manifest key per value (`license`,
-  `license-file` or none), the member's inheritance, the right files present and the others
-  absent, `LICENSE-PROSPERITY.md` never left unrenamed. The pairwise rows cover every value in
-  both layouts.
-- **Revisit when:** SPDX adds Prosperity (switch to `license =`), or a licence value is added.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Enforced by:** `scripts/check_project.py` on every row: the manifest's `license` per value
+  (none for `proprietary`, never `license-file`), the member's inheritance, the right files
+  present and the others absent, and no `LICENSE-PROSPERITY.md` or `LICENSE.md`. The pairwise rows
+  cover every value in both layouts; the abort row `x08-dropped-license` requires
+  `Prosperity-3.0.0` to abort naming the value.
+- **Revisit when:** A licence value is added.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): Prosperity is
+  gone.
 
 ## D-TL-33 No default-members
 - **Decision:** The workspace root does not set `default-members`; a commented stanza explains

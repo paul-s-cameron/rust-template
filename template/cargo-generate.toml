@@ -21,7 +21,7 @@ cargo_generate_version = ">=0.23.7"
 # that contains `{{` being silently rewritten. Patterns see the path after the `.liquid` suffix is
 # stripped and before post.rhai moves files, so `/src/lib.rs` covers both layouts. `crates/*`
 # must be listed because the directory name itself is templated (0.23.7 fails to copy it
-# otherwise). The licence files are rendered for their copyright and contributor lines (D-TL-32).
+# otherwise). LICENSE-MIT is rendered for its copyright line (D-TL-32).
 include = [
     "/Cargo.toml",
     "crates/*",
@@ -38,7 +38,6 @@ include = [
     "/justfile",
     "/.github/workflows/ci.yml",
     "/LICENSE-MIT",
-    "/LICENSE-PROSPERITY.md",
 ]
 
 # D-CG-04: four prompts plus the project name, asked in this order. Supplying a value in any way
@@ -94,7 +93,7 @@ default = "preset"
 [conditional.'customize'.placeholders.license]
 type = "string"
 prompt = "License (preset = the kind's default; proprietary = no license field or files)"
-choices = ["preset", "proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0", "Prosperity-3.0.0"]
+choices = ["preset", "proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0"]
 default = "preset"
 
 # D-WF-10
@@ -121,8 +120,8 @@ default = "preset"
 # D-CC-08
 [conditional.'customize'.placeholders.stop_hook]
 type = "string"
-prompt = "Claude Code Stop hook (preset = the kind's default; fmt = cargo fmt; check = fmt + cargo check gate)"
-choices = ["preset", "off", "fmt", "check"]
+prompt = "Claude Code Stop hook (preset = the kind's default; fmt = cargo fmt at the end of every turn)"
+choices = ["preset", "off", "fmt"]
 default = "preset"
 
 # D-TL-01. The regex must be a TOML literal string: a basic string would read `\.` as an escape.

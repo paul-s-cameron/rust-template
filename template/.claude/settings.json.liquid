@@ -125,8 +125,6 @@
   },
 {%- comment %}
   D-CC-08: one Stop handler at most. `fmt` uses exec form (no shell, so it works without Git Bash).
-  `check` uses shell form: on Windows that runs in Git Bash, whose `bash` is the right one, while
-  exec form would resolve `bash` on the Windows PATH, which can be the WSL launcher.
 {% endcomment %}
 {%- if stop_hook == "fmt" %}
   "hooks": {
@@ -134,16 +132,6 @@
       {
         "hooks": [
           { "type": "command", "command": "cargo", "args": ["fmt", "--all"], "timeout": 120, "statusMessage": "cargo fmt" }
-        ]
-      }
-    ]
-  },
-{%- elsif stop_hook == "check" %}
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          { "type": "command", "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-check.sh\"", "timeout": 600, "statusMessage": "cargo fmt and cargo check" }
         ]
       }
     ]

@@ -168,7 +168,7 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Alternatives:** Unguarded sets; bool advanced options; `[conditional] ignore` keyed on advanced
   options, which silently never fires for undeclared values.
 - **Implemented in:** `template/pre.rhai` (guarded fill, `allowed`, `is_toolchain`, `is_version`,
-  `abort`); `template/post.rhai` (drops `stop-check.sh`, `.github/` and LICENSE files by value);
+  `abort`); `template/post.rhai` (drops `.github/` and LICENSE files by value);
   `template/cargo-generate.toml` (string choices; conditionals on `kind` and `layout` only).
 - **Enforced by:** Matrix rows `x01` to `x03` (an undeclared bad advanced value, a bad prompted
   value and an undeclared bad toolchain must abort, and the phrase that names the value must
@@ -207,7 +207,7 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   byte for byte. The anchored list: the root `Cargo.toml` and `Cargo.lock`, `crates/*`,
   `src/lib.rs`, `src/main.rs`, `tests/it/main.rs`, `README.md`, `AGENTS.md`, `CLAUDE.md`,
   `docs/dev/workflow.md`, ADR 0001, `.claude/settings.json`, `rust-toolchain.toml`, `justfile`,
-  `.github/workflows/ci.yml`, `LICENSE-MIT` and `LICENSE-PROSPERITY.md`. In rendered files,
+  `.github/workflows/ci.yml` and `LICENSE-MIT`. In rendered files,
   GitHub's `${{ }}` and just's `{{ }}` sit inside `{% raw %}` blocks.
 - **Default / option:** Not an option.
 - **Why:** Liquid fails silently: an undefined simple variable renders as an empty string, and an
@@ -217,15 +217,14 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   a file is added later. Under the allowlist a new file that needs a variable leaks `{{...}}` and
   the checker fails; under an exclude-list a new Rust file containing `format!("{{x}} {}")`
   silently compiles as `format!(" {}")` [verified]. `crates/*` must be listed because 0.23.7
-  cannot copy a templated directory name outside `include` ("Access is denied") [verified]. The two
-  licence files were added beyond the spec's list so the MIT copyright line gets the year and the
-  author, and Prosperity's contributor line the author, each falling back to the licence's own
-  placeholder; `LICENSE-APACHE` stays verbatim.
+  cannot copy a templated directory name outside `include` ("Access is denied") [verified].
+  `LICENSE-MIT` was added beyond the spec's list so its copyright line gets the year and the
+  author, falling back to the licence's own placeholder; `LICENSE-APACHE` stays verbatim.
 - **Alternatives:** `exclude` plus `{% raw %}` everywhere, rejected for its silent failure;
   rendering every file.
 - **Implemented in:** `template/cargo-generate.toml` (`include`); the `{% raw %}` blocks in
   `template/justfile.liquid` and `template/.github/workflows/ci.yml.liquid`;
-  `template/LICENSE-MIT`, `template/LICENSE-PROSPERITY.md`.
+  `template/LICENSE-MIT`.
 - **Enforced by:** `scripts/check_project.py` on every matrix row: hygiene (no `{%` or
   `{{ variable }}` left, LF only, no trailing whitespace, which is the usual sign of a variable that
   rendered empty, no blank-line runs or missing final newline in rendered files), provenance
@@ -396,8 +395,7 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   `init` calls `Repository::discover` and returns an enclosing repository unless
   `--force-git-init` is given, while still printing "Initializing a fresh Git repository"
   [verified 2026-10-03 with cargo-generate 0.23.7 for `--init` and for a project inside another
-  repository; the workspace case is documented in source]. Until a repository exists, the
-  `stop_hook = check` gate is inert (D-CC-08). On an unborn branch, `git switch -c` silently
+  repository; the workspace case is documented in source]. On an unborn branch, `git switch -c` silently
   replaces the default branch, and there is no base commit to diff or review against [verified,
   Git 2.52], hence the step-2 stop. The branch is the template's branch where cargo-generate can
   find one: the cloned branch with `--git` (as the favorite's `git =` does) and with `--path`
@@ -482,8 +480,8 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   without commits (D-TL-18); checks a lock exists after the build; runs negative probes (a module
   in the other style must fail naming the lint, dead code must fail `just lint`, a broken
   intra-doc link must fail `just doc`, a misspelled lint name must fail `just lint`, and a red test
-  with a warning stub must still run under `just test-one`); and smoke-tests the Stop hook exactly
-  as settings.json states it (also inside a parent repository and in a worktree). Abort rows
+  with a warning stub must still run under `just test-one`); and smoke-tests the fmt Stop hook
+  exactly as settings.json states it. Abort rows
   look for a phrase of the error message after the log's `Error` line,
   and the lock rows for Cargo's own "--locked was passed to prevent this": the value and the flag
   alone are echoed into every log, so the first version of both checks could not fail. A check
@@ -509,7 +507,8 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: abort and lock checks that can fail, the value-source and replay rows, isolation from the
   caller's cargo-generate settings, and the new probes and hook cases; revised 2026-11-02
-  (v0.2.0): no pre-commit hook smoke test.
+  (v0.2.0): no pre-commit hook smoke test, and only the fmt Stop hook is smoke-tested, since the
+  `check` value went with D-CC-08's revision; `x08` and `x09` abort on the dropped values.
 
 ## D-CG-17 Template CI
 - **Decision:** `.github/workflows/template-ci.yml` runs on every push, on pull requests, weekly and

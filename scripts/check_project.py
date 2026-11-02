@@ -108,17 +108,11 @@ COMMIT_RULE_LIST = {"ask": "ask", "per-feature": "allow", "never": "deny"}
 SETTINGS_KEYS = {"$schema", "permissions", "worktree", "extraKnownMarketplaces",
                  "enabledPlugins", "hooks"}  # D-CC-01: nothing personal, no model or mode
 SCHEMA_URL = "https://json.schemastore.org/claude-code-settings.json"
-# D-CC-08: the script always formats, so it takes no arguments (the prototype's --fmt is gone).
-STOP_CHECK_COMMAND = r'bash "\$\{CLAUDE_PROJECT_DIR\}/\.claude/hooks/stop-check\.sh"'
 
 # D-TL-13 and D-TL-14.
 RECIPES = {"default", "verify", "fmt", "fmt-check", "lint", "test", "test-one", "doc", "deny",
            "audit", "doctor", "setup"}
 
-# D-TL-32: the manifest field each licence uses. Prosperity-3.0.0 is not an SPDX identifier (it is
-# absent from SPDX license-list-data 3.29.0, checked 2026-10-02, although the spec says otherwise),
-# so Cargo gets `license-file = "LICENSE.md"` for it instead of `license`.
-LICENSE_KEY = {"Prosperity-3.0.0": "license-file"}
 
 BEVY_DEV_FEATURE = ["bevy/dynamic_linking", "bevy/bevy_dev_tools", "bevy/track_location"]
 BEVY_PROFILES = {  # D-TL-28
@@ -317,23 +311,15 @@ def destination(rel, p):
         (out.endswith("src/main.rs") and o["kind"] == "lib",
          "kind = lib has no main.rs (D-MO-09)"),
         (out.startswith("crates/") and not p.ws, "layout = single has no crates/ (D-MO-06)"),
-        (out.startswith(".claude/hooks/") and out != ".claude/hooks/stop-check.sh",
-         "the only hook script is stop-check.sh (D-CC-08 dropped the per-edit formatter)"),
-        (out == ".claude/hooks/stop-check.sh" and o["stop_hook"] != "check",
-         f"stop_hook = {o['stop_hook']} (D-CC-08)"),
         (out.startswith(".github/") and o["ci"] == "none", "ci = none (D-TL-24)"),
         (out == "LICENSE-MIT" and lic not in ("MIT", "MIT OR Apache-2.0"),
          f"license = {lic} (D-TL-32)"),
         (out == "LICENSE-APACHE" and lic not in ("Apache-2.0", "MIT OR Apache-2.0"),
          f"license = {lic} (D-TL-32)"),
-        (out == "LICENSE-PROSPERITY.md" and lic != "Prosperity-3.0.0",
-         f"license = {lic} (D-TL-32)"),
     ]
     for dropped, why in rules:
         if dropped:
             return out, why
-    if out == "LICENSE-PROSPERITY.md":
-        out = "LICENSE.md"  # post.rhai renames it (section 4.1)
     return out, None
 
 
@@ -397,15 +383,14 @@ def check_files(p):
         ".github/dependabot.yml": o["ci"] != "none",
         ".github/ISSUE_TEMPLATE/finding.md": o["ci"] != "none",  # D-WF-19
         ".github": o["ci"] != "none",
-        ".claude/hooks/stop-check.sh": o["stop_hook"] == "check",
-        ".claude/hooks": o["stop_hook"] == "check",
+        ".claude/hooks": False,  # D-CC-08: no hook script since v0.2.0
         "crates": p.ws,
         f"crates/{p.name}/Cargo.toml": p.ws,
         "src": not p.ws,
         "tests": not p.ws,
         "LICENSE-MIT": o["license"] in ("MIT", "MIT OR Apache-2.0"),
         "LICENSE-APACHE": o["license"] in ("Apache-2.0", "MIT OR Apache-2.0"),
-        "LICENSE.md": o["license"] == "Prosperity-3.0.0",
+        "LICENSE.md": False,  # D-TL-32: Prosperity went in v0.2.0
     }
     for rel, present in want.items():
         if p.exists(rel) != present:
@@ -413,7 +398,7 @@ def check_files(p):
                    f"{'present' if present else 'absent'} for these options")
     never = (".claude/hooks/fmt-rust.sh", ".mcp.json", "CLAUDE.local.md",
              ".claude/settings.local.json", ".cargo/config.toml", "LICENSE-PROSPERITY.md",
-             ".claude/skills/feature")  # D-CC-06
+             ".claude/skills/feature", ".claude/hooks/stop-check.sh")  # D-CC-06, D-CC-08
     for rel in never:
         p.expect(not p.exists(rel), f"{rel}: must never be generated")
     for rel, _ in p.files():
@@ -465,9 +450,8 @@ def check_manifests(p):
             mp = member.get("package", {})
             p.expect(mp.get("name") == name, f"member manifest: name = {mp.get('name')!r}")
             inherit = ["edition", "rust-version", "publish", "version"]
-            license_key = LICENSE_KEY.get(o["license"], "license")
             if o["license"] != "proprietary":
-                inherit.append(license_key)
+                inherit.append("license")
             for key in inherit:
                 p.expect(mp.get(key) == {"workspace": True},
                          f"member manifest: {key} must be {{ workspace = true }}")
@@ -494,8 +478,7 @@ def check_manifests(p):
     p.expect(pkg.get("publish") is False, f"{where}: publish must be false (D-TL-31)")
     want = {"license": None, "license-file": None}
     if o["license"] != "proprietary":
-        key = LICENSE_KEY.get(o["license"], "license")
-        want[key] = "LICENSE.md" if key == "license-file" else o["license"]
+        want["license"] = o["license"]
     for key, value in want.items():
         p.expect(pkg.get(key) == value,
                  f"{where}: {key} = {pkg.get(key)!r}, expected {value!r} (D-TL-32)")
@@ -772,16 +755,11 @@ def check_settings(p):
                     "settings: exactly one Stop handler, because matching hooks run in parallel "
                     "(D-CC-08)"):
             handler = groups[0]["hooks"][0]
-        if handler is not None and o["stop_hook"] == "fmt":
+        if handler is not None:
             p.expect(handler.get("type") == "command" and handler.get("command") == "cargo"
                      and handler.get("args") == ["fmt", "--all"],
                      "settings: stop_hook = fmt is the exec-form handler cargo [fmt, --all] "
                      "(D-CC-08)")
-        elif handler is not None:
-            p.expect(handler.get("type") == "command" and "args" not in handler
-                     and re.fullmatch(STOP_CHECK_COMMAND, handler.get("command", "")),
-                     'settings: stop_hook = check runs bash "${CLAUDE_PROJECT_DIR}/.claude/hooks/'
-                     f'stop-check.sh", got {handler.get("command")!r} (D-CC-08)')
 
 
 # --- agent files ---------------------------------------------------------------------------------

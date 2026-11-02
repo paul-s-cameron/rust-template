@@ -12,8 +12,7 @@
 #   full    also, by row mode:
 #             build    `just verify`, cargo-deny advisories (reported, never fatal), the lockfile,
 #                      negative probes (wrong module style, dead code, broken doc link, misspelled
-#                      lint name, an exploratory red test) and smoke tests of the Stop hook (also
-#                      inside a parent repository and in a worktree)
+#                      lint name, an exploratory red test) and a smoke test of the fmt Stop hook
 #             lock     the CI=true lockfile behaviour (D-TL-15)
 #             resolve  a bevy project's first cargo command creates Cargo.lock, and cargo-deny
 #                      checks the dependency tree, without compiling
@@ -235,18 +234,7 @@ probe() {
   cp "$logs/$name.lib.rs" "$lib"
 }
 
-# run_stop <cwd> <project dir> <stop_hook_active> <command> <log>: run the Stop hook the way Claude
-# Code does (the command string from settings.json, the event JSON on stdin, run in Claude's
-# current directory with CLAUDE_PROJECT_DIR set to the project's native path) and print its exit
-# status. The two directories differ in a worktree session.
-run_stop() {
-  local dir=$1 project=$2 active=$3 cmd=$4 log=$5 rc=0
-  (cd "$dir" && printf '{"hook_event_name":"Stop","stop_hook_active":%s}' "$active" |
-    CLAUDE_PROJECT_DIR="$(native "$project")" bash -c "$cmd") >>"$log" 2>&1 || rc=$?
-  printf '%s' "$rc"
-}
-
-# Hook smoke tests (D-CC-08, D-TL-30): a hook that silently does nothing is the failure to catch.
+# Hook smoke test (D-CC-08): a hook that silently does nothing is the failure to catch.
 hook_smoke() {
   local dir=$1 name=$2 stop_hook=$3 lib rc log="$logs/$2.stop-hook.log"
   lib="$(src_dir "$dir" "$name")/lib.rs"
@@ -266,63 +254,6 @@ hook_smoke() {
       grep -q '^pub fn spaced() -> u32 {$' "$lib" ||
         bad "$name: the fmt Stop hook did not format lib.rs"
       cp "$logs/$name.lib.rs" "$lib"
-      ;;
-    check)
-      # Inside a parent repository: cargo-generate 0.23.7 creates no repository of its own there,
-      # so the hook must work from the cargo workspace, not the git toplevel. The copy is taken
-      # before the scratch repository below exists; CARGO_TARGET_DIR is elsewhere.
-      local outer="$out/outer-$name" olib
-      rm -rf "$outer" "$outer.log"
-      mkdir -p "$outer"
-      cp -r "$dir" "$outer/"
-      if { git -C "$outer" init -q && git -C "$outer" add -A &&
-        git -C "$outer" -c user.name="Template CI" -c user.email=ci@example.invalid \
-          -c commit.gpgsign=false commit -q -m outer; } >>"$log" 2>&1; then
-        olib="$(src_dir "$outer/$name" "$name")/lib.rs"
-        printf '\n/// A probe.\npub fn stop_probe() -> u32 {\n    1\n}\n' >>"$olib"
-        rc=$(run_stop "$outer/$name" "$outer/$name" false "${stop[0]}" "$log")
-        [[ $rc == 0 ]] ||
-          bad "$name: inside a parent repository the check Stop hook exits $rc on a valid edit; expected 0"
-        printf '\npub fn broken() -> u32 {\n    "x"\n}\n' >>"$olib"
-        rc=$(run_stop "$outer/$name" "$outer/$name" false "${stop[0]}" "$outer.log")
-        if [[ $rc != 2 ]] || ! grep -q E0308 "$outer.log"; then
-          bad "$name: inside a parent repository the check Stop hook exits $rc without reporting E0308 on a compile error; expected 2"
-        fi
-        cat "$outer.log" >>"$log"
-      else
-        bad "$name: could not create the parent repository for the Stop hook test"
-      fi
-      rm -rf "$outer" "$outer.log"
-      # A throwaway repository, so the hook can tell changed tracked files from a clean tree.
-      if ! { git -C "$dir" init -q && git -C "$dir" add -A &&
-        git -C "$dir" -c user.name="Template CI" -c user.email=ci@example.invalid \
-          -c commit.gpgsign=false commit -q -m baseline; } >>"$log" 2>&1; then
-        bad "$name: could not create the scratch git repository for the Stop hook test"
-        rm -rf "$dir/.git"
-        return
-      fi
-      rc=$(run_stop "$dir" "$dir" false "${stop[0]}" "$log")
-      [[ $rc == 0 ]] || bad "$name: the check Stop hook exits $rc on a clean tree; expected 0"
-      printf '\npub fn broken() -> u32 {\n    "x"\n}\n' >>"$lib"
-      rc=$(run_stop "$dir" "$dir" false "${stop[0]}" "$log")
-      [[ $rc == 2 ]] ||
-        bad "$name: the check Stop hook exits $rc on a compile error; expected 2 (blocks the turn)"
-      rc=$(run_stop "$dir" "$dir" true "${stop[0]}" "$log")
-      [[ $rc == 0 ]] || bad "$name: the check Stop hook exits $rc with stop_hook_active; expected 0"
-      cp "$logs/$name.lib.rs" "$lib"
-      # A worktree session: Claude runs the hook in the worktree while CLAUDE_PROJECT_DIR stays at
-      # the (now clean) main checkout, so a compile error in the worktree must still block.
-      if git -C "$dir" worktree add -q .claude/worktrees/w >>"$log" 2>&1; then
-        printf '\npub fn broken() -> u32 {\n    "x"\n}\n' \
-          >>"$(src_dir "$dir/.claude/worktrees/w" "$name")/lib.rs"
-        rc=$(run_stop "$dir/.claude/worktrees/w" "$dir" false "${stop[0]}" "$log")
-        [[ $rc == 2 ]] ||
-          bad "$name: in a worktree the check Stop hook exits $rc on a compile error; expected 2"
-        git -C "$dir" worktree remove --force .claude/worktrees/w >>"$log" 2>&1 || true
-      else
-        bad "$name: could not add a worktree for the Stop hook test"
-      fi
-      rm -rf "$dir/.claude/worktrees" "$dir/.git"
       ;;
   esac
 }
@@ -435,7 +366,7 @@ gen_sources() {
   if command -v cygpath >/dev/null 2>&1; then tpl=$(cygpath -m "$template"); fi
   printf '%s\n' '[values]' 'commit_policy = "never"' 'license = "MIT"' 'stop_hook = "fmt"' '' \
     '[favorites.rust]' "path = '$tpl'" '' '[favorites.rust.values]' \
-    'commit_policy = "per-feature"' 'module_style = "mod_rs"' 'stop_hook = "check"' >"$cfg"
+    'commit_policy = "per-feature"' 'module_style = "mod_rs"' 'stop_hook = "fmt"' >"$cfg"
   printf '%s\n' '[values]' 'branch_model = "trunk"' 'rust_toolchain = "1.98.0"' >"$env_file"
   printf '%s\n' '[values]' 'lint_profile = "standard"' >"$book_file"
   printf '%s\n' '[values]' 'unsafe_policy = "deny"' 'stop_hook = "off"' 'ci = "none"' \

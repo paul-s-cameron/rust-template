@@ -38,7 +38,7 @@ Git Bash:
 |---|---|---|
 | `p` | `kind` x `layout` x `module_style` with `customize = false` (12) | the prompts, and pre.rhai's preset table against the `PRESET_DEFAULTS` oracle |
 | `w` | a greedy pairwise array over all 13 options (about 23) | every value pair of any two options; `customize = false` rows pass advanced values that cargo-generate neither validates nor shows to `[conditional]` (D-CG-06) |
-| `s` | `commit_policy` x `stop_hook` (9, render only) | every `.claude/settings.json` and CLAUDE.md variant |
+| `s` | `commit_policy` x `stop_hook` (6, render only) | every `.claude/settings.json` and CLAUDE.md variant |
 | `e` | edge cases (7) | `--lib`, `--lib` beating `-d kind=app`, a 56-character name, a snake_case name, `customize = true` with every option at "preset", toolchain spellings |
 | `v` | value sources (1) | D-CG-15: user `[values]`, a favorite, the values-file variable, `CARGO_GENERATE_VALUE_*`, `--values-file` and `--define` in one generation, each beating the one before, and `CARGO_GENERATE_TEMPLATE_VALUES` doing nothing |
 | `l` | lockfile (2) | D-TL-15: a local `just lint` writes the lock (no kind ships one, D-TL-38); under `CI=true` it is used as is and a stale lock fails; without CI cargo updates it |
@@ -54,7 +54,7 @@ Each row has a mode. In the render tier every mode but `abort` and `sources` onl
 | Mode | Full tier adds |
 |---|---|
 | `render` | nothing |
-| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); a Cargo.lock exists after the first build; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`, a misspelled lint name in Cargo.toml fails `just lint`, and a red test with a warning stub still runs under `just test-one`); smoke tests of the Stop hook (run exactly as settings.json states it, also inside a parent repository and in a worktree) |
+| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); a Cargo.lock exists after the first build; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`, a misspelled lint name in Cargo.toml fails `just lint`, and a red test with a warning stub still runs under `just test-one`); a smoke test of the fmt Stop hook (run exactly as settings.json states it) |
 | `lock` | the D-TL-15 behaviour above |
 | `resolve` | `cargo metadata`, then `cargo deny check bans licenses sources` |
 | `sources` | (both tiers) generation from every value source at once, then the static checks against `SOURCES_EXPECT` |
@@ -306,8 +306,8 @@ the tag and pushing are the user's actions.
     protocol below.
 11. The user commits, tags `vX.Y.Z` and pushes.
 
-No shipped file needs an executable bit: settings.json runs the Stop hook as `bash "..."`, and
-the justfile runs `bash test-matrix.sh`.
+No shipped file needs an executable bit: the Stop hook runs `cargo` in exec form, and the
+justfile runs `bash test-matrix.sh`.
 
 ## Adherence protocol
 

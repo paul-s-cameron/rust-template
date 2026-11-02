@@ -61,11 +61,11 @@ CUSTOMIZE = ["false", "true"]
 ADVANCED = {
     "lint_profile": ["strict", "standard"],
     "unsafe_policy": ["forbid", "deny"],
-    "license": ["proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0", "Prosperity-3.0.0"],
+    "license": ["proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0"],
     "commit_policy": ["ask", "per-feature", "never"],
     "branch_model": ["feature", "trunk"],
     "ci": ["linux", "linux+windows", "none"],
-    "stop_hook": ["off", "fmt", "check"],
+    "stop_hook": ["off", "fmt"],
     "rust_toolchain": ["preset", "stable"],
 }
 
@@ -116,7 +116,7 @@ SOURCES_EXPECT = {
     "branch_model": "trunk",                     # values-file variable beats the default
     "rust_toolchain": "1.99.0",                  # CARGO_GENERATE_VALUE_* beats the variable's file
     "unsafe_policy": "deny",                     # --values-file beats CARGO_GENERATE_VALUE_*
-    "stop_hook": "off",                          # --values-file beats the favorite (check)
+    "stop_hook": "off",                          # --values-file beats the favorite (fmt)
     "ci": "linux+windows",                       # --define beats --values-file (none)
     "lint_profile": "strict",                    # CARGO_GENERATE_TEMPLATE_VALUES does nothing
 }
@@ -284,6 +284,10 @@ def main():
     # Values v0.2.0 dropped abort like any other invalid value (D-WF-12, D-TL-32, D-CC-08).
     em.row("abort", "x07-dropped-branch-model", {**base, "branch_model": "dev"},
            expect={"error": 'got "dev"'})
+    em.row("abort", "x08-dropped-license", {**base, "license": "Prosperity-3.0.0"},
+           expect={"error": 'got "Prosperity-3.0.0"'})
+    em.row("abort", "x09-dropped-stop-hook", {**base, "stop_hook": "check"},
+           expect={"error": 'got "check"'})
     # cargo-generate applies the rust_toolchain regex only to a declared placeholder.
     em.row("abort", "x03-bad-toolchain-undeclared", {**base, "rust_toolchain": "latest"},
            expect={"error": 'got "latest"'})

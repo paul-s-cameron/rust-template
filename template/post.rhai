@@ -22,21 +22,12 @@ if variable::get("layout") == "workspace" {
 // advanced option may arrive undeclared (--define or a favorite while customize = false), and
 // [conditional] blocks only see declared placeholders (D-CG-06).
 
-// 2. D-CC-08: the Stop-hook script ships only with stop_hook = check. cargo-generate leaves
-//    emptied folders behind, so an empty hooks folder goes too.
-if variable::get("stop_hook") != "check" {
-    file::delete(".claude/hooks/stop-check.sh");
-}
-if file::exists(".claude/hooks") && file::listdir(".claude/hooks").len() == 0 {
-    file::delete(".claude/hooks");
-}
-
-// 3. D-TL-24, D-TL-25: no CI means no workflow and no Dependabot configuration.
+// 2. D-TL-24, D-TL-25: no CI means no workflow and no Dependabot configuration.
 if variable::get("ci") == "none" {
     file::delete(".github");
 }
 
-// 4. D-TL-32: the LICENSE files come from the same value as the manifest's licence field, and
+// 3. D-TL-32: the LICENSE files come from the same value as the manifest's licence field, and
 //    proprietary ships none.
 let license = variable::get("license");
 if license != "MIT OR Apache-2.0" && license != "MIT" {
@@ -44,9 +35,4 @@ if license != "MIT OR Apache-2.0" && license != "MIT" {
 }
 if license != "MIT OR Apache-2.0" && license != "Apache-2.0" {
     file::delete("LICENSE-APACHE");
-}
-if license == "Prosperity-3.0.0" {
-    file::rename("LICENSE-PROSPERITY.md", "LICENSE.md");
-} else {
-    file::delete("LICENSE-PROSPERITY.md");
 }

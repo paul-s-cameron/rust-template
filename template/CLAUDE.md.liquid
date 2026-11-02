@@ -18,8 +18,6 @@ D-WF-14, D-WF-15 -->
 - rust-analyzer reports diagnostics after each edit; clear them before stacking more edits.
 {%- if stop_hook == "fmt" %}
 - A Stop hook runs `cargo fmt --all` when you end a turn; edit those files next from the text in the change notice or a fresh Read.
-{%- elsif stop_hook == "check" %}
-- A Stop hook runs `cargo fmt --all` and `cargo check` at the end of every turn while the working tree has uncommitted `.rs` or `Cargo.toml` changes, yours or the user's, and blocks the end of the turn once when the check fails. Fix errors in your changes; name errors in changes that aren't yours instead of fixing them. In step 5, stub a missing item with `todo!()` so the red test compiles and fails when run.
 {%- endif %}
 - When compacting, keep the tier, the plan path and current step, the files changed, failing test names and the last `just verify` result.
 - Propose project rules as AGENTS.md Gotchas, not as auto memory, which stays on this machine.

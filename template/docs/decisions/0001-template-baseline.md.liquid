@@ -21,11 +21,11 @@ the template's preset for the kind.
 | module_style | `{{module_style}}` | self_named, mod_rs | D-MO-01 |
 | lint_profile | `{{lint_profile}}` | strict, standard | D-TL-05{% if kind == "bevy" %}, D-TL-06{% endif %} |
 | unsafe_policy | `{{unsafe_policy}}` | forbid, deny | D-TL-10 |
-| license | `{{license}}` | proprietary, MIT OR Apache-2.0, MIT, Apache-2.0, Prosperity-3.0.0 | D-TL-32 |
+| license | `{{license}}` | proprietary, MIT OR Apache-2.0, MIT, Apache-2.0 | D-TL-32 |
 | commit_policy | `{{commit_policy}}` | ask, per-feature, never | D-WF-10, D-CC-02 |
 | branch_model | `{{branch_model}}` | feature, trunk | D-WF-12 |
 | ci | `{{ci}}` | linux, linux+windows, none | D-TL-24, D-TL-25 |
-| stop_hook | `{{stop_hook}}` | off, fmt, check | D-CC-08 |
+| stop_hook | `{{stop_hook}}` | off, fmt | D-CC-08 |
 | rust_toolchain | `{{rust_toolchain}}` | an exact version (1.85 or later; for bevy, the Bevy release's rust-version or later), stable, beta, nightly or nightly-YYYY-MM-DD | D-TL-01 |
 | rust_version (derived) | `{{rust_version}}` | 1.85 for lib, else the toolchain's major.minor (for a channel name, the oldest Rust that builds the kind) | D-TL-02 |
 | missing_docs (derived) | `{{missing_docs}}` | warn for lib, else allow | D-TL-05 |

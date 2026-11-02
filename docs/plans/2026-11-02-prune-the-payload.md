@@ -157,6 +157,22 @@ without a further ask; the tags and the push stay the user's.
   D-WF-02, D-WF-08, D-WF-09, D-CC-02, D-CC-04 and maintaining.md lose their `dev` mentions.
   `just check-decisions` ok; `just matrix` (render) PASS, 65 rows (the pairwise set shrank by one
   as `x07` was added), `x07` aborting as expected.
+- 2026-11-02, step 5: `commit_style` is gone: the placeholder, `pre.rhai`'s presets and
+  `allowed`, the conventional branches of AGENTS.md step 10 and workflow.md §6, ADR 0001's row,
+  `check_project.py`'s OPTIONS (eleven entries, not the twelve test 6 said: `customize` is a
+  placeholder, not an option) with a check that "conventional commits" is named nowhere, the
+  matrix's option lists and the value-source row's slot (`rust_toolchain`); D-WF-11 revised,
+  D-WF-02, D-AG-06 and customising.md follow. `just check-decisions` ok (12 placeholders);
+  `just matrix` (render) PASS, 64 rows.
+- 2026-11-02, step 6: `LICENSE-PROSPERITY.md` and `.claude/hooks/stop-check.sh` are gone with
+  their choices, `pre.rhai` lists, `post.rhai` blocks, the manifests' `license-file` branches, the
+  README's Prosperity section, settings.json's shell-form handler and CLAUDE.md's `check` line;
+  `check_project.py` requires `license` only, no `.claude/hooks/` and no `LICENSE.md`;
+  `test-matrix.sh` keeps only the `fmt` smoke test and its favorite says `fmt`; new abort rows
+  `x08-dropped-license` and `x09-dropped-stop-hook`. D-TL-32, D-CC-08 and D-CG-16 revised;
+  D-CG-06, D-CG-08, D-CG-14, D-WF-09, maintaining.md and customising.md lose their mentions.
+  `just check-decisions` ok; `just matrix` (render) PASS, 60 rows (the `s` group is six rows),
+  `x08` and `x09` aborting as expected.
 - 2026-11-02, step 5: no `commit_style`: the placeholder, the preset tables, `allowed`, the
   step-10 sentence and §6 collapse to the plain style, ADR 0001's row and `[values]` line,
   `OPTIONS` and the matrix's lists, the value-source row's slot (`rust_toolchain`: an env-file

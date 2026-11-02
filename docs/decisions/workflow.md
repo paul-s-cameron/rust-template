@@ -418,22 +418,19 @@ from; the shipped files are what holds.
   test, with no exceptions
   ([superpowers TDD skill](https://github.com/obra/superpowers/blob/main/skills/test-driven-development/SKILL.md)),
   which is stricter than the evidence supports for refactors, config and spikes [judgement].
-  Deviation from the design: the tests-only commit is allowed only for `branch_model = feature`; and
-  with `stop_hook = check`, CLAUDE.md says to stub a missing item with `todo!()` so the red test
-  compiles, because that hook blocks the end of a turn once when `cargo check` fails.
+  Deviation from the design: the tests-only commit is allowed only for `branch_model = feature`.
 - **Alternatives:** Test-first for everything (superpowers; spec-kit's example constitution makes
   test-first non-negotiable): wasteful for docs and config. Tests optional: loses the main guard
   against test gaming. Committing tests before code everywhere: leaves red commits on shared
   branches.
 - **Implemented in:** `template/AGENTS.md.liquid` (step 5, "Done means");
-  `template/docs/dev/workflow.md.liquid` §2 step 5; `template/CLAUDE.md.liquid` (the
-  `stop_hook = check` line).
+  `template/docs/dev/workflow.md.liquid` §2 step 5.
 - **Enforced by:** Instruction only. The adherence protocol's T1 prompt checks that a failing test
   comes before the fix.
 - **Revisit when:** The adherence check shows tests written after the fix, or a project adds
   mutation testing (a documented CI extra).
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the pointer to
-  D-TL-37.
+  D-TL-37, and the `todo!()` stub advice went with the `check` Stop hook (D-CC-08).
 
 ## D-WF-10 Commit policy
 - **Decision:** The agent's permission to commit follows `commit_policy`, through one permission

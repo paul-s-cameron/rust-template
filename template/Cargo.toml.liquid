@@ -38,10 +38,6 @@ rust-version = "{{rust_version}}"
 {%- if license == "proprietary" %}
 # D-TL-32: no licence field and no LICENSE file: nobody else may use this code until you choose
 # a licence.
-{%- elsif license == "Prosperity-3.0.0" %}
-# D-TL-32: Prosperity-3.0.0 is not on the SPDX licence list, so Cargo gets the file instead of an
-# identifier.
-license-file = "LICENSE.md"
 {%- else %}
 license = "{{license}}"  # D-TL-32: matches the LICENSE files
 {%- endif %}
