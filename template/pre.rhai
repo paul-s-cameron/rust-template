@@ -37,25 +37,25 @@ const BEVY_RUST_VERSION = "1.95";
 // matrix keeps an oracle copy, PRESET_DEFAULTS in scripts/matrix_rows.py; change both together.
 //
 // Decision IDs: lint_profile D-TL-05, unsafe_policy D-TL-10, license D-TL-32,
-// commit_policy D-WF-10, commit_style D-WF-11, branch_model D-WF-12, ci D-TL-24,
+// commit_policy D-WF-10, branch_model D-WF-12, ci D-TL-24,
 // stop_hook D-CC-08, rust_toolchain D-TL-01, missing_docs D-TL-05, rust_version and
 // msrv_job D-TL-02. rust_version "toolchain" means "derive it from rust_toolchain" (step 3).
 let presets = #{
     app: #{
         lint_profile: "strict", unsafe_policy: "forbid", license: "proprietary",
-        commit_policy: "ask", commit_style: "plain", branch_model: "feature",
+        commit_policy: "ask", branch_model: "feature",
         ci: "linux", stop_hook: "off", rust_toolchain: "1.99.0",
         missing_docs: "allow", rust_version: "toolchain", msrv_job: "off",
     },
     lib: #{
         lint_profile: "strict", unsafe_policy: "forbid", license: "MIT OR Apache-2.0",
-        commit_policy: "ask", commit_style: "plain", branch_model: "feature",
+        commit_policy: "ask", branch_model: "feature",
         ci: "linux+windows", stop_hook: "off", rust_toolchain: "1.99.0",
         missing_docs: "warn", rust_version: "1.85", msrv_job: "on",
     },
     bevy: #{
         lint_profile: "standard", unsafe_policy: "forbid", license: "proprietary",
-        commit_policy: "ask", commit_style: "plain", branch_model: "feature",
+        commit_policy: "ask", branch_model: "feature",
         ci: "linux", stop_hook: "off", rust_toolchain: "1.99.0",
         missing_docs: "allow", rust_version: "toolchain", msrv_job: "off",
     },
@@ -71,7 +71,6 @@ let allowed = #{
     unsafe_policy: ["forbid", "deny"],
     license: ["proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0", "Prosperity-3.0.0"],
     commit_policy: ["ask", "per-feature", "never"],
-    commit_style: ["plain", "conventional"],
     branch_model: ["feature", "trunk"],
     ci: ["linux", "linux+windows", "none"],
     stop_hook: ["off", "fmt", "check"],

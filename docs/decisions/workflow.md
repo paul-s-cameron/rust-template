@@ -87,7 +87,7 @@ from; the shipped files are what holds.
   A failure the full gate finds in an earlier step is fixed in a new commit, and a narrow
   `Verified:` line names what ran and ends "; just verify at the plan's end".
 - **Default / option:** No option. The text of steps 4 and 10 is rendered from `branch_model`,
-  `commit_policy` and `commit_style` (D-WF-10 to D-WF-12).
+  `commit_policy` (D-WF-10, D-WF-12).
 - **Why:** Published methods converge on one skeleton: understand the task, agree what done means,
   work in small verified increments, check independently, commit honestly. Kent Beck works with an
   agent in red, green, refactor cycles and commits only when all tests pass, warnings are resolved
@@ -489,15 +489,15 @@ from; the shipped files are what holds.
   CLAUDE.md.
 
 ## D-WF-11 Commit message style
-- **Decision:** `plain`: an imperative summary of at most 72 characters (50 is better) with no
-  trailing period and an optional `area:` prefix; a blank line; a body wrapped at 72 columns that
-  says why and names the plan or ADR; the `Verified:` line from step 8; trailers last.
-  `conventional`: Conventional Commits 1.0, `type(scope): summary`, with `feat` and `fix` plus
-  `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore` and `style`, and a breaking change
-  marked by `!` or a `BREAKING CHANGE:` footer; body, `Verified:` line and trailers as in plain.
-  In both styles, structural and behavioural changes go in separate commits.
-- **Default / option:** `commit_style` = `plain` (default for every kind) | `conventional`, an
-  advanced option behind `customize`.
+- **Decision:** One message style: an imperative summary of at most 72 characters (50 is better)
+  with no trailing period and an optional `area:` prefix; a blank line; a body wrapped at 72
+  columns that says why and names the plan or ADR; the `Verified:` line from step 8; trailers
+  last. Structural and behavioural changes go in separate commits. v0.1.0 offered a
+  `commit_style` option whose second value, `conventional`, rendered Conventional Commits 1.0
+  (`type(scope): summary`, the `feat`/`fix` types, `!` for a breaking change); v0.2.0 dropped the
+  option. A `-d commit_style=...` or a `[values]` line naming it is an undeclared variable now,
+  which cargo-generate accepts and nothing reads.
+- **Default / option:** No option since v0.2.0.
 - **Why:** The developer's repositories split: rover uses Conventional Commits throughout,
   bevy_galaxy and nnbuilder plain messages [own repos]. Conventional Commits pays off when a
   tool consumes it to generate changelogs and choose version bumps
@@ -509,22 +509,24 @@ from; the shipped files are what holds.
   ([Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)). The `Verified:`
   line costs nothing because step 8 and the verify skill produce it; the developer's own memory
   rule asking for verification evidence in commits was almost never followed while nothing
-  produced the line [own repos].
+  produced the line [own repos]. The option went because nobody chose it in a month and it
+  doubled §6 of workflow.md and a step-10 sentence for a value with no user; a project that adopts
+  release tooling writes the Conventional Commits rules into its own workflow.md by ADR
+  [judgement, 2026-11-02].
 - **Alternatives:** Conventional Commits as the default (the agent-workflow research): worth it
-  only with release tooling. A commit-msg hook enforcing the format: not shipped; git hooks are
-  opt-in and only check formatting (D-TL-30).
-- **Implemented in:** `template/cargo-generate.toml` (`commit_style`); `template/pre.rhai`;
-  `template/AGENTS.md.liquid` (step 10's message sentence); `template/docs/dev/workflow.md.liquid`
-  §6 (rendered per style, with an example) and §2 step 8;
+  only with release tooling. Keeping the option (the v0.1.0 decision). A commit-msg hook
+  enforcing the format: not shipped (D-TL-30).
+- **Implemented in:** `template/AGENTS.md.liquid` (step 10's message sentence);
+  `template/docs/dev/workflow.md.liquid` §6 (with an example) and §2 step 8;
   `template/.claude/skills/verify/SKILL.md.liquid` (the `Verified:` line goes after the body and
   before trailers).
 - **Enforced by:** Instruction only for the message itself. `scripts/check_project.py` checks on
-  every matrix row that AGENTS.md names Conventional Commits exactly when
-  `commit_style = conventional`, and that workflow.md describes them then. The adherence protocol
-  checks for the `Verified:` line in commit messages.
-- **Revisit when:** A project adds release tooling such as release-plz or git-cliff (switch to
-  `conventional` by ADR), or Claude Code's commit trailers change.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+  every matrix row that neither AGENTS.md nor workflow.md names Conventional Commits. The
+  adherence protocol checks for the `Verified:` line in commit messages.
+- **Revisit when:** A project adds release tooling such as release-plz or git-cliff (Conventional
+  Commits by ADR, in its own workflow.md), or Claude Code's commit trailers change.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the option is
+  dropped, one style remains.
 
 ## D-WF-12 Branch model
 - **Decision:** `branch_model` changes only what the agent files say about branches and where

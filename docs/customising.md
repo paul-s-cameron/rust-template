@@ -1006,8 +1006,8 @@ passed `just deny`.
 
 When: a published library released from CI: release-plz opens a release pull request with
 version bumps and a CHANGELOG built from the commits, and publishes once it is merged. Its
-changelog groups commits by Conventional Commits types, so generate with
-`commit_style = conventional` or switch to it (D-WF-11).
+changelog groups commits by Conventional Commits types, so adopt them by ADR and write their
+rules into docs/dev/workflow.md §6 (D-WF-11: the template's one style is plain).
 
 `.github/workflows/release-plz.yml`, with trusted publishing:
 

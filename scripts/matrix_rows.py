@@ -55,7 +55,7 @@ PROMPTED = {
 }
 CUSTOMIZE = ["false", "true"]
 
-# The nine advanced options, without the "preset" sentinel (section 3.1). rust_toolchain is free
+# The eight advanced options, without the "preset" sentinel (section 3.1). rust_toolchain is free
 # text; "preset" (the pinned release) and "stable" are the two values that compile in CI. The
 # other spellings get render-only edge rows.
 ADVANCED = {
@@ -63,7 +63,6 @@ ADVANCED = {
     "unsafe_policy": ["forbid", "deny"],
     "license": ["proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0", "Prosperity-3.0.0"],
     "commit_policy": ["ask", "per-feature", "never"],
-    "commit_style": ["plain", "conventional"],
     "branch_model": ["feature", "trunk"],
     "ci": ["linux", "linux+windows", "none"],
     "stop_hook": ["off", "fmt", "check"],
@@ -76,17 +75,17 @@ ADVANCED = {
 PRESET_DEFAULTS = {
     "app": {
         "lint_profile": "strict", "unsafe_policy": "forbid", "license": "proprietary",
-        "commit_policy": "ask", "commit_style": "plain", "branch_model": "feature",
+        "commit_policy": "ask", "branch_model": "feature",
         "ci": "linux", "stop_hook": "off", "rust_toolchain": "1.99.0",
     },
     "lib": {
         "lint_profile": "strict", "unsafe_policy": "forbid", "license": "MIT OR Apache-2.0",
-        "commit_policy": "ask", "commit_style": "plain", "branch_model": "feature",
+        "commit_policy": "ask", "branch_model": "feature",
         "ci": "linux+windows", "stop_hook": "off", "rust_toolchain": "1.99.0",
     },
     "bevy": {
         "lint_profile": "standard", "unsafe_policy": "forbid", "license": "proprietary",
-        "commit_policy": "ask", "commit_style": "plain", "branch_model": "feature",
+        "commit_policy": "ask", "branch_model": "feature",
         "ci": "linux", "stop_hook": "off", "rust_toolchain": "1.99.0",
     },
 }
@@ -115,7 +114,7 @@ SOURCES_EXPECT = {
     "commit_policy": "per-feature",              # favorite beats user [values] (never)
     "license": "MIT",                            # user [values] beats the preset
     "branch_model": "trunk",                     # values-file variable beats the default
-    "commit_style": "conventional",              # CARGO_GENERATE_VALUE_* beats the variable's file
+    "rust_toolchain": "1.99.0",                  # CARGO_GENERATE_VALUE_* beats the variable's file
     "unsafe_policy": "deny",                     # --values-file beats CARGO_GENERATE_VALUE_*
     "stop_hook": "off",                          # --values-file beats the favorite (check)
     "ci": "linux+windows",                       # --define beats --values-file (none)

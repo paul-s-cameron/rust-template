@@ -104,13 +104,6 @@ prompt = "When may the agent commit? (preset = the kind's default)"
 choices = ["preset", "ask", "per-feature", "never"]
 default = "preset"
 
-# D-WF-11
-[conditional.'customize'.placeholders.commit_style]
-type = "string"
-prompt = "Commit message style (preset = the kind's default)"
-choices = ["preset", "plain", "conventional"]
-default = "preset"
-
 # D-WF-12
 [conditional.'customize'.placeholders.branch_model]
 type = "string"

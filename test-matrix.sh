@@ -436,13 +436,13 @@ gen_sources() {
   printf '%s\n' '[values]' 'commit_policy = "never"' 'license = "MIT"' 'stop_hook = "fmt"' '' \
     '[favorites.rust]' "path = '$tpl'" '' '[favorites.rust.values]' \
     'commit_policy = "per-feature"' 'module_style = "mod_rs"' 'stop_hook = "check"' >"$cfg"
-  printf '%s\n' '[values]' 'branch_model = "trunk"' 'commit_style = "plain"' >"$env_file"
+  printf '%s\n' '[values]' 'branch_model = "trunk"' 'rust_toolchain = "1.98.0"' >"$env_file"
   printf '%s\n' '[values]' 'lint_profile = "standard"' >"$book_file"
   printf '%s\n' '[values]' 'unsafe_policy = "deny"' 'stop_hook = "off"' 'ci = "none"' \
     >"$values_file"
   env CARGO_GENERATE_TEMPLATE_VALUES_FILE="$(native "$env_file")" \
     CARGO_GENERATE_TEMPLATE_VALUES="$(native "$book_file")" \
-    CARGO_GENERATE_VALUE_COMMIT_STYLE=conventional \
+    CARGO_GENERATE_VALUE_RUST_TOOLCHAIN=1.99.0 \
     CARGO_GENERATE_VALUE_UNSAFE_POLICY=forbid \
     cargo generate --favorite rust --config "$cfg" --name "$name" --destination "$out" --silent \
     --vcs none --no-workspace --values-file "$values_file" "$@"

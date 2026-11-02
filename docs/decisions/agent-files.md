@@ -183,7 +183,7 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   `.claude/rules/rust.md` (Claude-only and blind to shell commands). Everything inline in
   `AGENTS.md` (breaks D-AG-02).
 - **Implemented in:** `template/AGENTS.md.liquid` (`## Where to look`, and the Modules line in
-  `## Rust`); `template/docs/dev/workflow.md.liquid` (rendered for `branch_model`, `commit_style`
+  `## Rust`); `template/docs/dev/workflow.md.liquid` (rendered for `branch_model`, `commit_policy`
   and `ci`); `template/docs/dev/rust-conventions.md` (copied verbatim, so nothing in it depends on
   an option).
 - **Enforced by:** Instruction only. The adherence protocol in docs/maintaining.md checks by hand

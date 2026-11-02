@@ -37,7 +37,7 @@ import sys
 import tomllib
 
 OPTIONS = ("kind", "layout", "module_style", "lint_profile", "unsafe_policy", "license",
-           "commit_policy", "commit_style", "branch_model", "ci", "stop_hook", "rust_toolchain")
+           "commit_policy", "branch_model", "ci", "stop_hook", "rust_toolchain")
 BUILTINS = ("project-name", "crate_name", "crate_type", "authors", "username", "os-arch",
             "is_init", "within_cargo_project")
 DERIVED = ("missing_docs", "rust_version", "msrv_job", "template_version", "template_repo")
@@ -872,10 +872,8 @@ def check_agents(p):
                  f"{o['commit_policy']} (D-WF-12)")
         p.expect(FIRST_COMMIT_RULE in text,
                  "AGENTS.md: step 2 must stop on a repository with no commits yet (D-CG-14)")
-        conventional = "conventional commits" in low
-        p.expect(conventional == (o["commit_style"] == "conventional"),
-                 f"AGENTS.md: Conventional Commits {'named' if conventional else 'not named'} "
-                 f"with commit_style = {o['commit_style']} (D-WF-11)")
+        p.expect("conventional commits" not in low,
+                 "AGENTS.md: messages are plain; no commit_style since v0.2.0 (D-WF-11)")
         deny_unsafe = o["unsafe_policy"] == "deny"
         p.expect(("expect(unsafe_code" in text) == deny_unsafe,
                  "AGENTS.md: the #[expect(unsafe_code, ...)] rule belongs to unsafe_policy = "
@@ -933,10 +931,8 @@ def check_agents(p):
     workflow = (p.text("docs/dev/workflow.md", required=False) or "").lower()
     p.expect("sessions and long work" not in workflow,
              "docs/dev/workflow.md: no sessions section (D-WF-15)")
-    if o["commit_style"] == "conventional":
-        p.expect("conventional commits" in workflow,
-                 "docs/dev/workflow.md: commit_style = conventional must describe Conventional "
-                 "Commits (D-WF-11)")
+    p.expect("conventional commits" not in workflow,
+             "docs/dev/workflow.md: messages are plain (D-WF-11)")
 
 
 def check_recipes_named(p, recipes):

@@ -155,3 +155,13 @@ without a further ask; the tags and the push stay the user's.
   `dev` checks (now: `dev` never named), the matrix's option list, the value-source row's slot
   (`trunk`), a new abort row `x07-dropped-branch-model`, ADR 0001's choices; D-WF-12 revised,
   D-WF-02, D-WF-08, D-WF-09, D-CC-02, D-CC-04 and maintaining.md lose their `dev` mentions.
+  `just check-decisions` ok; `just matrix` (render) PASS, 65 rows (the pairwise set shrank by one
+  as `x07` was added), `x07` aborting as expected.
+- 2026-11-02, step 5: no `commit_style`: the placeholder, the preset tables, `allowed`, the
+  step-10 sentence and §6 collapse to the plain style, ADR 0001's row and `[values]` line,
+  `OPTIONS` and the matrix's lists, the value-source row's slot (`rust_toolchain`: an env-file
+  1.98.0 beaten by `CARGO_GENERATE_VALUE_RUST_TOOLCHAIN=1.99.0`); the checker requires that
+  neither AGENTS.md nor workflow.md names Conventional Commits. D-WF-11 revised (one style);
+  D-WF-02, D-AG-06, the README's tables and customising's release-plz note follow. Deviation
+  from the plan's test 6: `OPTIONS` has eleven entries, not twelve (`customize` is a placeholder,
+  not an option); the placeholder count falls to twelve as written.
