@@ -13,7 +13,13 @@ patch when it fixes one.
 
 ## [Unreleased]
 
-The first release, to be tagged `v0.1.0`.
+What a generated project learned from Nebula's first month
+(docs/plans/2026-11-02-carry-back-nebula.md); to be tagged `v0.2.0`.
+
+## [0.1.0] - 2026-10-05
+
+The first release: commit a124d46, the state Nebula adopted on 2026-10-03 and the one its
+ADR 0001 names, with the experiment branches and branch rules it carried back on 2026-10-05.
 
 ### Added
 
