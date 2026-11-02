@@ -215,6 +215,11 @@ design call without outside evidence.
   `.claude/skills/run-<name>/` skill when one exists, after asking the user, and otherwise reports
   that behaviour was not run; and reports one `Verified:` line, with tests and doctests counted
   separately, which also goes into the commit message after the body and before any trailers.
+  On failure it names two false alarms before the agent investigates: a test build failing with
+  "only metadata stub found" or missing crates is a `target/` race with rust-analyzer, re-run; a
+  link error naming undefined `.llvm.<number>` symbols of one of the project's crates is a stale
+  incremental cache, which re-running reuses, so the agent asks the user to
+  `cargo clean -p <crate>`.
 - **Default / option:** Not an option.
 - **Why:** Since 2.1.286, when a session starts with a project skill named `verify` that Claude may
   invoke, Claude Code's commit instructions tell Claude to run it right before each commit, except
@@ -240,7 +245,10 @@ design call without outside evidence.
   formats every out-of-line module a file declares, so formatting single files is no full escape
   [verified, rustfmt 1.10.0-stable]. A redirect fails in both shells before target/ exists and
   nothing runs [verified, Git Bash and Windows PowerShell 5.1], and PowerShell 5.1 wraps the
-  stderr lines that just and cargo write in error records.
+  stderr lines that just and cargo write in error records. The two false alarms each cost Nebula
+  an investigation more than once before they became its Gotchas (2026-10-14 and 2026-10-25,
+  own repositories); they are facts about cargo on Windows, not about one project, so they sit
+  in the skill every project runs.
 - **Alternatives:** `allowed-tools` in the frontmatter (prompts and bypasses workspace trust). A
   user-only `verify` (loses the commit instruction). Nested `verify` skills (never drive it). An
   owner-filled behaviour step (goes stale). `rustfmt --config skip_children=true` for the user's
@@ -262,7 +270,8 @@ design call without outside evidence.
   `/run-skill-generator` records recipes.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: reuse of a green run, formatting that asks before touching the user's files, the
-  redirect caveats, a behaviour check that follows recorded run skills, and separate test counts.
+  redirect caveats, a behaviour check that follows recorded run skills, and separate test counts;
+  revised 2026-11-02 (v0.2.0): the plan's last step, and the two false alarms.
 
 ## D-CC-06 User-only feature skill
 - **Decision:** Every project ships a `feature` skill with `disable-model-invocation: true`. It asks

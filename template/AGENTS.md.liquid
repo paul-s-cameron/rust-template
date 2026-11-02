@@ -41,7 +41,7 @@ Before any task that changes the repository, state its tier in one line, for exa
 9. Review (T2/T3): a reviewer that didn't write the code checks the diff from the plan's base commit against the plan; fix Critical and Important findings, list Minor ones for the user.
 10. Commit: {% if commit_policy == "ask" %}when a unit is finished and verified, propose the commit message and wait for the user's go-ahead.{% elsif commit_policy == "per-feature" %}commit each finished, verified unit (one logical change, step 8 green) without asking.{% elsif commit_policy == "never" %}don't commit; leave the changes in the working tree and suggest a commit message in the report.{% endif %}{% if commit_policy != "never" %}{% if branch_model == "feature" %} On the default branch, make a short-lived branch before the first commit, named `feat/<slug>` as in step 4.{% elsif branch_model == "dev" %} Commit only on `dev`, never on the default branch; the user merges `dev` into it.{% elsif branch_model == "trunk" %} Commit directly on the default branch, or on the experiment's `exp/<slug>` branch; the user decides when an experiment merges into the default branch or is dropped.{% endif %}{% endif %}
     {% if commit_style == "plain" %}Message: an imperative summary of at most 72 characters with an optional `area:` prefix, a body that says why, then the `Verified:` line{% elsif commit_style == "conventional" %}Message: Conventional Commits (`type(scope): summary`), a body that says why, then the `Verified:` line{% endif %} (docs/dev/workflow.md §6). Never push, merge or open a PR unless asked.
-11. Report and record: outcome first; what you ran with its result, and what you didn't run; deviations from the plan; follow-ups. Update the plan's Progress section, and CHANGELOG `[Unreleased]` for user-visible changes.
+11. Report and record: outcome first; what you ran with its result, and what you didn't run; deviations from the plan; follow-ups{% if ci != "none" %}, each opened as an issue (Where to look) and named by number in the plan's Progress{% endif %}. Update the plan's Progress section, and CHANGELOG `[Unreleased]` for user-visible changes.
 
 Stop, say why and re-tier when more files are involved than expected, a new dependency{% if kind == "lib" %} or `pub` item{% endif %} appears, the same fix fails twice, or the tests contradict the request.
 
@@ -141,7 +141,10 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - docs/dev/workflow.md: tier examples, step detail, plan and ADR templates, review, commit messages. Read it before any T2/T3 task.
 - docs/dev/rust-conventions.md: errors, API, docs, tests, dependencies, modules, crates. Read it before adding a module folder, crate or dependency.
 - docs/decisions/: ADRs; 0001 records the template options. Read the ADRs for an area before changing its design.
-- docs/plans/: active plans; finished or abandoned ones move to docs/plans/done/.
+- docs/plans/: active plans; finished or abandoned ones move to docs/plans/done/.{% if ci != "none" %} Findings a plan leaves open become issues.{% endif %}
+{%- if ci != "none" %}
+- Issues on GitHub (`gh issue list`): known problems and loose ends, each saying what is wrong, what it costs today and where it was found, in the shape of `.github/ISSUE_TEMPLATE/finding.md` (`gh issue create` applies no template by itself). Agents open, label, comment on and close issues without asking; a plan that takes one up names it in its Goal, and a fixing commit's `Fixes #N` closes it when the commit reaches the default branch; a finding judged wrong is closed with a comment saying why. Docs name one as "issue #N", code comments as "GitHub issue #N".
+{%- endif %}
 - Durable rules, plans and decisions live in this repository (this file and docs/), not in an agent's personal memory.
 {%- if layout == "workspace" %}
 

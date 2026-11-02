@@ -16,6 +16,50 @@ patch when it fixes one.
 What a generated project learned from Nebula's first month
 (docs/plans/2026-11-02-carry-back-nebula.md); to be tagged `v0.2.0`.
 
+### Added
+
+- The error crates from the start: `thiserror` in every kind and `anyhow` in app and bevy, at
+  the root of a workspace and inherited by the member (D-TL-38).
+- A Tests section in AGENTS.md, and the Rust, Bevy and experiment rules Nebula's audit found
+  missing: assertions that can fail, one `#[test]` per expensive fixture under nextest, runs sized
+  to their check, no sleeping tests, one home for each value, types that say what they hold,
+  fixed-width types across the wire, saves and the GPU, one copy of a helper, functions over 100
+  lines named in the report, the environment read in one `Result` function, `tracing` over
+  `eprintln!`, comments that cite ADRs and never plan steps, `Single` over `iter().next()`,
+  ordering against exported `SystemSet`s, no `assert!` in `Plugin::build`, Bevy 0.19's
+  resource-as-component trap, and experiments reverted by commit. docs/dev/rust-conventions.md
+  holds the detail (D-TL-37, D-MO-14, D-WF-18). The AGENTS.md budget is 150 rendered lines.
+- Issues as the store for loose ends when the project is on GitHub (`ci != none`):
+  `.github/ISSUE_TEMPLATE/finding.md`, step 11 opens one per follow-up, plans name the issues
+  they take up, commits carry `Fixes #N`, and issue work needs no go-ahead (D-WF-19).
+- The verify skill names two false alarms, the `target/` race with rust-analyzer and a stale
+  incremental cache's `.llvm.<number>` link errors; CLAUDE.md says to commit from Bash with
+  `git commit -q -F -` and a heredoc, since PowerShell splits a quoted message.
+- nextest writes each test's wall time to `target/nextest/default/junit.xml` on every run.
+- The README recommends `layout = workspace` for a Bevy game, gains an "Adopting the template in
+  an existing repository" subsection, and its quick start, the favorite and ADR 0001's record
+  links name the hosted repository, `https://github.com/paul-s-cameron/rust-template`
+  (`TEMPLATE_REPO` in pre.rhai; the links are version-exact). docs/adherence-log.md records
+  Nebula's month as the first live observation.
+
+### Changed
+
+- `just verify` runs the tests last (`fmt-check lint doc deny test`), so a format, lint, doc or
+  policy failure shows within a minute (D-TL-14).
+- A plan of several steps runs `just verify` once, at its last step; the steps before it run the
+  narrow checks AGENTS.md step 8 names (D-WF-02, D-WF-03, D-WF-05).
+- Every binary the template writes is declared `test = false`, and the nextest lines pass
+  `--tests`, so `just test` links only the targets that hold tests (D-TL-36).
+- A Bevy project's dependencies carry line tables only (`debug = "line-tables-only"`), which cut
+  Nebula's test-build debug files from 29 GB to 5 GB and ended its link-time out-of-memory
+  failures (D-TL-28).
+
+### Removed
+
+- The rendered `Cargo.lock` of app and lib: with dependencies in every kind no rendered lock is
+  exact, so the first cargo command writes it and the first commit holds it, as it already did for
+  bevy (D-CG-11 superseded by D-TL-38; D-TL-15 revised).
+
 ## [0.1.0] - 2026-10-05
 
 The first release: commit a124d46, the state Nebula adopted on 2026-10-03 and the one its

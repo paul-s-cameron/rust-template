@@ -70,8 +70,8 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   the default project, about 2.5k tokens once Claude Code strips the comments (about 2.1k before
   the pre-release review added first-commit, branch, baseline and run rules inside existing
   lines); for v0.2.0, see the plan `docs/plans/2026-11-02-carry-back-nebula.md`'s Progress for
-  the measured range. The `CLAUDE.md` section has at most twelve lines (its heading and up to
-  eleven bullets). Token figures are character-based estimates, not tokenizer counts.
+  the measured range. The `CLAUDE.md` section has at most thirteen lines (its heading and up to
+  twelve bullets). Token figures are character-based estimates, not tokenizer counts.
 - **Enforced by:** scripts/check_project.py (`agents` section) on every matrix row, in `just matrix`
   and template CI: `AGENTS.md` over 150 lines or a `CLAUDE.md` section over 20 non-blank lines
   fails. The token budget is not checked mechanically.

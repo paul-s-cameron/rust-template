@@ -173,7 +173,9 @@ Each step ends with its exit condition: what must be true before moving on.
     uncommitted work. Message format in section 6. Never rewrite pushed history.
 {%- endif %}
 11. **Report and record.** Lead with the outcome. Then: what was verified (command and result) and
-    what was not; deviations from the plan and why; follow-ups and problems noticed out of scope.
+    what was not; deviations from the plan and why; follow-ups and problems noticed out of scope
+    {%- if ci != "none" %}, each opened as a GitHub issue (AGENTS.md, Where to look) and named in
+    the plan's Progress by number{% endif %}.
     Update the plan's Progress and Status, CHANGELOG `## [Unreleased]` for user-visible changes, and
     the status of any ADR. If a mistake recurred or something behaved surprisingly, propose a
     one-line Gotcha for AGENTS.md.
@@ -187,9 +189,11 @@ each. Step 9 runs once, on the whole plan, after the last plan step's step 8 and
 <!-- D-WF-03, D-CC-10 -->
 
 Path: `docs/plans/YYYY-MM-DD-<slug>.md`. When it is finished or abandoned, move it to
-`docs/plans/done/`; git history keeps it either way. Lasting decisions go into an ADR, because plans
-are not the long-term record. Keep it short: a plan longer than the code it describes is
-transcribing code.
+`docs/plans/done/`; git history keeps it either way.
+{%- if ci != "none" %} A plan that takes up issues names them in its Goal (`#N`), and comments on
+them as it makes progress worth a reader's while.{% endif %} Lasting decisions go into an ADR,
+because plans are not the long-term record. Keep it short: a plan longer than the code it
+describes is transcribing code.
 
 ```markdown
 # <Title>
@@ -287,6 +291,10 @@ What becomes easier or harder. Confirmation: the lint, test or CI step that keep
   trailing period. An optional `area:` prefix names the module or crate.
 - A blank line, then a body wrapped at 72 columns that says why the change was made and records
   notable decisions. Reference the plan or ADR when there is one.
+{%- if ci != "none" %}
+- For each GitHub issue the commit fixes, a line `Fixes #N` after the body. GitHub closes the
+  issue, linking the commit, when the commit reaches the default branch there.
+{%- endif %}
 - Then the `Verified:` line from step 8.
 - Trailers (`Co-Authored-By:` and the like) come last.
 - Structural changes (moves, renames, extractions) and behavioural changes
@@ -309,6 +317,10 @@ Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny)
   `BREAKING CHANGE: <description>` footer.
 - A blank line, then a body wrapped at 72 columns that says why the change was made and records
   notable decisions. Reference the plan or ADR when there is one.
+{%- if ci != "none" %}
+- For each GitHub issue the commit fixes, a line `Fixes #N` after the body. GitHub closes the
+  issue, linking the commit, when the commit reaches the default branch there.
+{%- endif %}
 - Then the `Verified:` line from step 8.
 - Trailers (`Co-Authored-By:` and the like) come last.
 - Structural changes (moves, renames, extractions) and behavioural changes
@@ -332,8 +344,8 @@ Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny)
 Deleting files or branches you didn't create; git commands that discard work (`git reset --hard`,
 `git checkout -- <path>`, `git restore`, `git stash`, `git clean`, and `git switch` or
 `git checkout` with `-f`, `--force`, `--discard-changes`, `-C` or `-B`); force-push, amending or
-rebasing pushed commits; pushing, merging, opening or commenting on PRs and issues; publishing
-crates;
+rebasing pushed commits; pushing, merging, opening or commenting on pull requests{% if ci == "none" %} and
+issues{% endif %}; publishing crates;
 {%- if kind != "lib" %}
 running the program (`cargo run`{% if kind == "bevy" %}, `just dev`{% endif %} or the built binary);
 {%- endif %}
@@ -345,6 +357,11 @@ The permission rules in .claude/settings.json keep those `git switch` and `git c
 from riding on the branch allow rules, except a `-C` or `-B` written right after `git switch` or
 `git checkout` from PowerShell: PowerShell rules ignore case, so no rule can tell it from the
 allowed `-c` or `-b`, and only this list stops it.
+{%- if ci != "none" %}
+
+Issues need no go-ahead: agents open, label, comment on and close them as AGENTS.md's Where to
+look says.
+{%- endif %}
 
 {% if kind == "lib" -%}
 A toolchain bump (a Dependabot pull request or by hand) leaves `rust-version` alone: in a library

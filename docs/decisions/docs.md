@@ -158,29 +158,29 @@ In **Why**, [verified] means run on the maintainer's machine (2026-10-02 unless 
 - **Why:** A project needs its starting conventions on record in its own repository, where agents
   look (AGENTS.md points to `docs/decisions/`), without the noise of the template's whole log;
   ADR 0001's IDs lead to the template records for anyone who wants the reasons. Later ADRs use
-  MADR's minimal form [documented: [MADR](https://adr.github.io/madr/)]. ADR 0001 names the records
-  by repository path (`docs/decisions/<area>.md`, anchored by ID) instead of linking them, because
-  the template has no hosting URL yet (D-CG-02); until it has one, ADR 0001 points the reader to a
-  local checkout, such as the one the favorite `rust` names, and the template README's Known
-  limitations say that a generated project alone cannot reach the records. A machine-local
-  absolute path is not rendered: it would put the user's name on the front page of every project
-  and lead nowhere on another machine. Its date is the generation date in UTC, from Liquid's `now`
-  [verified, cargo-generate 0.23.7].
+  MADR's minimal form [documented: [MADR](https://adr.github.io/madr/)]. ADR 0001 links the
+  records by version-exact URL (`<repo>/blob/v<version>/docs/decisions/<area>.md`, anchored by
+  ID), from `TEMPLATE_REPO` and `template_version` in pre.rhai (D-CG-02, D-CG-18), so a reader of
+  a generated project reaches the records as they were when the project was generated; until
+  v0.2.0 the template had no hosting URL, and ADR 0001 pointed to a local checkout. A
+  machine-local absolute path is never rendered: it would put the user's name on the front page
+  of every project and lead nowhere on another machine. Its date is the generation date in UTC,
+  from Liquid's `now` [verified, cargo-generate 0.23.7].
 - **Alternatives:** Copying the template's decision log into each project; no ADR, which loses the
   option values after generation.
 - **Implemented in:** `template/README.md.liquid`; `template/CHANGELOG.md`;
   `template/docs/dev/workflow.md.liquid` (section 4, the ADR template);
   `template/docs/dev/rust-conventions.md`;
-  `template/docs/decisions/0001-template-baseline.md.liquid`.
+  `template/docs/decisions/0001-template-baseline.md.liquid` (the record links);
+  `TEMPLATE_REPO` and `template_repo` in `template/pre.rhai`.
 - **Enforced by:** `scripts/check_project.py`: the files exist for each option, the `[values]`
   block equals the resolved options, every `just` recipe named in any generated Markdown file
-  exists, and the hygiene checks pass. The content of the prose is instruction only.
-- **Revisit when:** The template gets a hosting URL: add a `TEMPLATE_REPO` constant to pre.rhai,
-  set unconditionally like `template_version`, render version-exact links
-  (`<repo>/blob/v<version>/docs/decisions/<area>.md`) into ADR 0001, add the variable to the
-  derived lists of the two check scripts and docs/maintaining.md, and drop the Known limitations
-  entry.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+  exists, and the hygiene checks pass (an unrendered `template_repo` fails them). The content of
+  the prose is instruction only.
+- **Revisit when:** The repository moves (D-CG-02), or a release is tagged under another scheme
+  than `v<version>`, which the links assume.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the records
+  linked by version-exact URL.
 
 ## D-DL-06 Calibrated claims
 - **Decision:** The README and these records word evidence by its strength. Counts from surveys of

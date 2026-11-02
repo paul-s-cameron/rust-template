@@ -452,6 +452,9 @@ from; the shipped files are what holds.
   suggests a message in the report, and the rules that elsewhere ask for separate commits (Tidy,
   plan steps, structural changes) render as separate suggested messages instead. In every variant
   it never pushes, merges or opens a pull request unless asked, and `git push` is an ask rule.
+  Where commits happen, CLAUDE.md says to commit from Bash with `git commit -q -F -` and a
+  heredoc for the message: in PowerShell, double quotes inside `-m @'...'@` split the native
+  arguments, the commit fails, and the next commit takes everything still staged.
 - **Default / option:** `commit_policy` = `ask` (default for every kind) | `per-feature` | `never`,
   an advanced option behind `customize`. A favorite's `[values]` sets it without customizing
   (verified interactively with cargo-generate 0.23.7).
@@ -488,7 +491,8 @@ from; the shipped files are what holds.
 - **Revisit when:** Claude Code changes its built-in commit rules or how ask rules prompt.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: under `ask` the commit prompt is the go-ahead, and `never` renders suggested messages
-  where the other policies commit.
+  where the other policies commit; revised 2026-11-02 (v0.2.0): the heredoc commit line in
+  CLAUDE.md.
 
 ## D-WF-11 Commit message style
 - **Decision:** `plain`: an imperative summary of at most 72 characters (50 is better) with no
@@ -610,8 +614,10 @@ from; the shipped files are what holds.
   different work, when an action is irreversible, or when it would change a recorded decision.
   Then it asks at most three questions in one message, most important first; otherwise it states
   the assumption and proceeds. Actions that always need the user's go-ahead are listed in
-  workflow.md §7 and in AGENTS.md "Boundaries".
-- **Default / option:** Always on; no option.
+  workflow.md §7 and in AGENTS.md "Boundaries". When the project is on GitHub (`ci != none`),
+  issues are not on that list: agents open, label, comment on and close them without asking
+  (D-WF-19); pull requests stay on it.
+- **Default / option:** Always on; no option. The issues sentence renders for `ci != none`.
 - **Why:** Anthropic's Opus 5 guide recommends checking in only when different readings would lead
   to materially different work, and saying so in a sentence when a better approach exists instead
   of quietly changing the task
@@ -634,7 +640,8 @@ from; the shipped files are what holds.
   edits of the gate configuration).
 - **Revisit when:** Model guidance on clarifying questions changes, or the adherence check shows
   over-asking or unannounced assumptions.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): issues need no
+  go-ahead.
 
 ## D-WF-14 Edit hygiene
 - **Decision:** Edits are small and exact, built on freshly read text, and never made through the
@@ -789,4 +796,35 @@ from; the shipped files are what holds.
 - **Enforced by:** Instruction only.
 - **Revisit when:** rustfmt stabilises `wrap_comments` (the width rule then becomes
   configuration).
+- **Status:** accepted, template v0.2.0, 2026-11-02.
+
+## D-WF-19 Issues are the store for loose ends
+- **Decision:** When the project is on GitHub (`ci != none`), known problems and loose ends live
+  in its issues, not in a file: step 11 opens one per follow-up and names it by number in the
+  plan's Progress; a plan that takes an issue up names it in its Goal and comments on it as it
+  makes progress worth a reader's while; a fixing commit carries `Fixes #N` after its body, so
+  GitHub closes the issue when the commit reaches the default branch; a finding judged wrong is
+  closed with a comment saying why. Each issue says what is wrong, what it costs today and where
+  it was found, the shape of the shipped `.github/ISSUE_TEMPLATE/finding.md` (`gh issue create`
+  applies no template by itself). Docs name one as "issue #N", code comments as "GitHub issue
+  #N". Opening, labelling, commenting on and closing issues needs no go-ahead (D-WF-13). Without
+  CI the project is not assumed to be on GitHub, and loose ends stay in the plan's Progress.
+- **Default / option:** No option; renders for `ci != none`.
+- **Why:** Nebula began with an ISSUES.md that its plans appended to; three weeks in it had
+  dozens of entries nobody could filter, label or close from a commit, and it moved them to
+  GitHub issues with Bevy's label families (2026-10-23) [own repositories]. An issue closed by
+  `Fixes #N` links the commit that fixed it, and `gh` lets an agent open and comment without
+  leaving the terminal ([GitHub: linking a pull request or commit to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)).
+  The template cannot create labels, so the label set stays the project's.
+- **Alternatives:** An ISSUES.md in the repository (Nebula's first three weeks: no filtering, no
+  closing from a commit); issues needing a go-ahead each (the user approved blanket issue work on
+  2026-10-23 after a month of approving each one); a project board.
+- **Implemented in:** `template/.github/ISSUE_TEMPLATE/finding.md` (dropped with `.github` when
+  `ci = none`, D-TL-24); `template/AGENTS.md.liquid` (step 11, "Where to look");
+  `template/docs/dev/workflow.md.liquid` §2 step 11, §3, §6 (`Fixes #N`), §7 (issues need no
+  go-ahead).
+- **Enforced by:** `scripts/check_project.py`: the template file exists exactly when
+  `ci != none`. The rest is instruction only.
+- **Revisit when:** A project is hosted elsewhere than GitHub (the template then needs a hosting
+  option), or `gh` changes how it applies issue templates.
 - **Status:** accepted, template v0.2.0, 2026-11-02.

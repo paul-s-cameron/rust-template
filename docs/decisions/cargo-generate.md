@@ -41,16 +41,19 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Status:** accepted, template v0.1.0, 2026-10-03.
 
 ## D-CG-02 Location and favorite name
-- **Decision:** The template lives at `C:/Users/tuples/Documents/Coding/Rust/Misc/rust-template`,
-  beside the developer's other Misc repositories, and its cargo-generate favorite is named `rust`,
-  so a project starts with `cargo generate rust --name <name>`. The favorite reaches the checkout
-  with `git = "<checkout>"` and `subfolder = "template"`, and the README's direct commands use
-  `--git <checkout> template`; both clone the last commit of the checked-out branch. Uncommitted
-  template edits are tried with `just preview` or `--path <checkout>/template`.
+- **Decision:** The template's home is `https://github.com/paul-s-cameron/rust-template`
+  (`TEMPLATE_REPO` in `template/pre.rhai`, rendered into ADR 0001's record links, D-DL-05); it is
+  maintained in a checkout at `C:/Users/tuples/Documents/Coding/Rust/Misc/rust-template`, beside
+  the developer's other Misc repositories. Its cargo-generate favorite is named `rust`, so a
+  project starts with `cargo generate rust --name <name>`. The favorite reaches the repository
+  with `git = "<URL>"` (or a local checkout's path) and `subfolder = "template"`, and the README's
+  direct commands use `--git <URL> template`; both clone the last commit of the default branch
+  (of a checkout, its checked-out branch). Uncommitted template edits are tried with
+  `just preview` or `--path <checkout>/template`.
 - **Default / option:** Not an option.
 - **Why:** The developer asked for a template there, and Misc already holds his utility
-  repositories. A one-word favorite keeps the everyday command short. Hosting is still open: a
-  private GitHub repository would let template CI run and link ADR 0001's records by URL. A local
+  repositories. A one-word favorite keeps the everyday command short. The repository was pushed to
+  GitHub in October 2026, so ADR 0001 links its records by URL and template CI can run. A local
   `path =` favorite, or `--path <checkout>`, first copies the whole checkout except `.git`,
   including the gitignored `preview/`, `target/` and `.claude/worktrees/`: with a built preview
   of 20,000 files each generation took about 20 s against well under a second through `git =`,
@@ -62,16 +65,18 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Alternatives:** A path inside one of the projects; a GitHub-only template used with `--git`; a
   `path =` favorite (copies the gitignored folders above); a favorite pointing at
   `<checkout>/template` (no copy, but the first branch becomes git's `init.defaultBranch`).
-- **Implemented in:** `template/docs/decisions/0001-template-baseline.md.liquid` (the regeneration
-  command uses `cargo generate rust`, with a `--path <checkout>/template` fallback, and ADR 0001
-  names the favorite's checkout as the place to read the records); `docs/maintaining.md`, release
-  checklist step 8; the favorite snippet and the commands in the README's quick start.
-- **Enforced by:** Instruction only.
-- **Revisit when:** The repository is pushed: the favorite's `git =` then takes the URL, and ADR
-  0001 can link records by URL (D-DL-05).
+- **Implemented in:** `TEMPLATE_REPO` in `template/pre.rhai`;
+  `template/docs/decisions/0001-template-baseline.md.liquid` (the regeneration command uses
+  `cargo generate rust`, with a `--path <checkout>/template` fallback, and the record links use
+  the URL); `docs/maintaining.md`, release checklist step 8; the favorite snippet and the commands
+  in the README's quick start.
+- **Enforced by:** Instruction only; the matrix's hygiene check fails an unrendered
+  `template_repo`.
+- **Revisit when:** The repository moves (change `TEMPLATE_REPO`, the README and the favorite
+  together).
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the favorite and the README commands use `git =` and `--git` instead of `path =` and a
-  bare `--path`.
+  bare `--path`; revised 2026-11-02 (v0.2.0): the hosted URL.
 
 ## D-CG-03 Minimum cargo-generate version
 - **Decision:** `cargo_generate_version = ">=0.23.7"`.
@@ -586,11 +591,16 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Alternatives:** Merge-based distribution; an update hook or script, more machinery than a rare
   update needs.
 - **Implemented in:** `template/docs/decisions/0001-template-baseline.md.liquid` (Consequences,
-  with the command); the README's update-path section.
+  with the command); the README's update-path section and its "Adopting the template in an
+  existing repository" subsection (generate beside the project, copy the agent files and
+  tooling, expect the lint tables to raise hundreds of warnings on old code and land them per
+  lint family, record the adaptations in ADR 0001), from Nebula's adoption of 2026-10-03 at
+  about 18 kLOC: 210 Clippy warnings and 2 rustdoc, one of them a real bug [own repositories].
 - **Enforced by:** Instruction only. `scripts/check_project.py` checks that the `[values]` block
   matches the resolved options, so the regeneration starts from the right values.
 - **Revisit when:** cargo-generate gains an update or re-apply feature.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the adoption
+  recipe.
 
 ## D-CG-20 Maintainer tooling
 - **Decision:** The repository root has its own agent setup for maintaining the template:

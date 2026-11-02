@@ -260,3 +260,10 @@ Each step is one commit, made when you ask (this repository's rule), with `just 
     D-CG-04 and the preset tables unchanged.
   - `just check-decisions` ok (120 rows, 26 shipped config files); `just matrix` (render) PASS,
     65 rows in 64 s.
+- 2026-11-02, step 6: `template/.github/ISSUE_TEMPLATE/finding.md` (dropped with `.github` when
+  `ci = none`); AGENTS.md step 11 and Where to look, workflow.md step 11, §3, §6 (`Fixes #N`) and
+  §7 render the issue rules for `ci != none`; the verify skill names the two false alarms;
+  CLAUDE.md's heredoc commit line (not under `commit_policy = never`); `check_project.py` expects
+  the template file exactly with CI. Records D-WF-19 new with its row; D-WF-13, D-CC-05, D-WF-10
+  revised; D-AG-02's CLAUDE.md count. `just check-decisions` ok (121 rows); `just matrix`
+  (render) PASS, 65 rows in 65 s.

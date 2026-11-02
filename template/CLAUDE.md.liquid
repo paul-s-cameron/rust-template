@@ -10,6 +10,9 @@ D-WF-14 -->
 {%- if commit_policy == "ask" %}
 - Step 10: the permission prompt that .claude/settings.json forces for `git commit` is the user's go-ahead, so don't also wait in chat. Run it as plain `git commit ...` (no `git -C`, `-c` or wrapper) so the rule matches; if the call is denied (dontAsk mode), propose the message in chat instead.
 {%- endif %}
+{%- if commit_policy != "never" %}
+- Commit from Bash with `git commit -q -F -` and the message in a heredoc: in PowerShell, double quotes inside `-m @'...'@` split the arguments, the commit fails, and the next commit takes everything still staged.
+{%- endif %}
 - Build each Edit's `old_string` from a fresh Read or the latest "changed on disk" notice, never from memory, above all after `cargo fmt`, `cargo clippy --fix` or code generation. If an Edit fails, re-read; never fall back to a script or a whole-file Write.
 - Don't run `cargo fmt` between dependent edits; `verify` formats.
 - rust-analyzer reports diagnostics after each edit; clear them before stacking more edits.

@@ -62,13 +62,14 @@ Generated settings enable it but cannot install it (D-CC-01).
 Interactively:
 
 ```sh
-cargo generate --git C:/Users/tuples/Documents/Coding/Rust/Misc/rust-template template --name my-app
+cargo generate --git https://github.com/paul-s-cameron/rust-template template --name my-app
 ```
 
-`--git` takes the checkout's path and `template` names the payload folder. cargo-generate clones
-the last commit of the checked-out branch, so try uncommitted template edits with `just preview`
-or `--path <checkout>/template`. Never pass a bare `--path <checkout>`: it copies the whole
-checkout first, built `preview/` projects and Claude Code worktrees included (D-CG-02).
+`--git` takes the repository's URL, or a local checkout's path, and `template` names the payload
+folder. cargo-generate clones the last commit of the default branch (of a local checkout, its
+checked-out branch), so try uncommitted template edits with `just preview` or
+`--path <checkout>/template`. Never pass a bare `--path <checkout>`: it copies the whole checkout
+first, built `preview/` projects and Claude Code worktrees included (D-CG-02).
 
 cargo-generate asks four questions, each with its default preselected: the kind, the layout, the
 module file style, and whether to customise the nine advanced options. The spelling of the name
@@ -82,9 +83,9 @@ name already in lowercase snake_case or kebab-case (D-CG-13). `--lib` is a short
 Without prompts, `--silent` takes the default of every value that is not given:
 
 ```sh
-cargo generate --git C:/Users/tuples/Documents/Coding/Rust/Misc/rust-template template \
+cargo generate --git https://github.com/paul-s-cameron/rust-template template \
     --name my_lib --silent -d kind=lib -d layout=workspace
-cargo generate --git C:/Users/tuples/Documents/Coding/Rust/Misc/rust-template template \
+cargo generate --git https://github.com/paul-s-cameron/rust-template template \
     --name my-tool --silent -d commit_policy=per-feature -d ci=linux+windows
 ```
 
@@ -118,7 +119,7 @@ A cargo-generate favorite shortens the command and pins personal values for this
 # ~/.cargo/cargo-generate.toml  (C:\Users\tuples\.cargo\cargo-generate.toml)
 [favorites.rust]
 description = "Rust project template"
-git = "C:/Users/tuples/Documents/Coding/Rust/Misc/rust-template"   # the hosted URL once pushed
+git = "https://github.com/paul-s-cameron/rust-template"   # or a local checkout's path
 subfolder = "template"
 vcs = "Git"
 
@@ -130,9 +131,10 @@ branch_model = "trunk"    # works although customize stays false
 Then run `cargo generate rust --name my_game -d kind=bevy`, or `cargo generate rust` to be asked.
 Values the favorite supplies are never asked for: with the block above, cargo-generate asks only
 for the kind, the layout and `customize` (checked with cargo-generate 0.23.7). Like `--git`, the
-favorite generates from the last commit of the checked-out branch (D-CG-02). The two values are
-the developer's own: `mod_rs` since 2026-10-03, and `trunk` with experiment branches since
-2026-10-05; what goes in the file is each developer's choice.
+favorite generates from the last commit of the default branch, or of a local checkout's
+checked-out branch (D-CG-02). The two values are the developer's own: `mod_rs` since 2026-10-03,
+and `trunk` with experiment branches since 2026-10-05; a developer who mostly makes Bevy games
+adds `layout = "workspace"` (D-MO-06); what goes in the file is each developer's choice.
 
 ### After generating
 
@@ -474,6 +476,26 @@ With an unchanged template, this command reproduced a generated project file for
 2026-10-03, apart from `.git`; on a later day ADR 0001's date differs too). The test matrix repeats
 that replay for the pairwise and four edge rows on every run (D-CG-18).
 
+### Adopting the template in an existing repository
+
+A project that predates the template takes its agent files and tooling without being regenerated
+(D-CG-19). Nebula did this on 2026-10-03, at about 18 kLOC:
+
+1. Generate the project you would have generated, with the repository's crate name and the
+   options you want, into a temporary directory outside any Cargo workspace.
+2. Copy in the agent files and the tooling: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `docs/dev/`,
+   `docs/decisions/0001-template-baseline.md`, `justfile`, `clippy.toml`, `rustfmt.toml`,
+   `deny.toml`, `rust-toolchain.toml`, `.config/nextest.toml`, `.editorconfig`, `.gitattributes`
+   and `.githooks/`; merge the generated manifest's lint tables, profiles and dependencies into
+   yours. Keep your own `Cargo.toml`, sources and CI.
+3. Expect the lint tables to raise hundreds of warnings on code written without them (Nebula: 210
+   Clippy warnings and 2 rustdoc), so `just verify` is red until they are fixed. Land the fixes
+   per lint family in separate commits, and read each one: one of Nebula's was a real bug, a
+   debug assertion that release builds had skipped.
+4. Record the adaptations in ADR 0001 (a differently named standing branch, features the gate
+   cannot build, versions kept), as Nebula's does, so a later regeneration (above) knows what not
+   to reproduce.
+
 ## Personal setup
 
 [docs/personal-setup.md](docs/personal-setup.md) holds the user-level `~/.claude/CLAUDE.md` that
@@ -520,18 +542,18 @@ As of 2026-10-03, what has not run yet, and the gaps that are known:
   not cargo-generate 0.23.7 through the binstall fallback on Windows runners, the runner path
   handling, the Linux executable-bit check, online cargo-deny, the weekly Bevy job, or Dependabot
   (D-CG-17, D-TL-24, D-TL-25). zizmor has not been run on the workflows either (D-TL-26).
-- **The 1.99.0 pin.** Local matrix rows build with `-d rust_toolchain=stable`, so no project has
-  been built with a toolchain installed from the pin. Local stable is now 1.99.0 itself, so the
-  compiler matches; rustup installing the pinned toolchain has not been exercised, and template
-  CI's first run will be the first (D-TL-01).
+- **The 1.99.0 pin.** Local matrix rows build with `-d rust_toolchain=stable`. Nebula has built on
+  the pin since 2026-10-03, with the toolchain rustup installed from `rust-toolchain.toml`; a clean
+  runner installing it is still untested until template CI runs (D-TL-01).
 - **The MSRV job.** The lib kind's `cargo +1.85 check` job has never run; Rust 1.85 is not
   installed locally (D-TL-02).
 - **The Bevy CI path.** One Bevy project was compiled, linted and tested locally without `CI`, so
   the `ci` profile (`--profile ci`, nextest's `--cargo-profile ci`) and Bevy with
   `ci = linux+windows` are untested. By rule the game was never launched (D-TL-28).
-- **Agent adherence with a live session.** The adherence protocol has not been run, so whether
-  agents state the tier, stop at the plan, run the review and propose Gotchas is unobserved; its
-  first run is part of the first release (D-WF-16).
+- **Agent adherence.** The scripted adherence protocol has not been run. Nebula's first month is
+  the first live observation, logged in [docs/adherence-log.md](docs/adherence-log.md): tiers
+  stated, plans stopped for approval, reviews run, Gotchas proposed, and the failures that became
+  v0.2.0's rules (D-WF-16).
 - **Facts read from the Claude Code 2.1.286 bundle**, not from documentation: a Bash deny rule
   without a PowerShell rule switches the PowerShell tool off; `includeGitInstructions: false`
   also drops the git status snapshot; comments are stripped from an imported `AGENTS.md`;
@@ -539,11 +561,6 @@ As of 2026-10-03, what has not run yet, and the gaps that are known:
   line. Re-check them after Claude Code upgrades (D-CC-03, D-CC-04, D-AG-05, D-CC-10).
 - **The rust-analyzer plugin** is enabled in settings, but each user installs it once, and the
   generated README does not say so yet (D-CC-01).
-- **Decision records from a generated project.** Generated files cite decision IDs, and ADR 0001
-  says the records are in the rust-template repository's `docs/decisions/<area>.md`, but it gives
-  no URL, because the template is not hosted yet. Until it is, the records can be read only in a
-  local checkout of this repository, such as the one the favorite `rust` points to; the favorite
-  is not created by default (D-DL-05, D-CG-02).
 - **Logs from Windows PowerShell 5.1.** A redirected `just verify > target/verify.log 2>&1` log
   starts with a `NativeCommandError` block, because just and cargo write to stderr; it is not a
   failure, and AGENTS.md and the `verify` skill say so (D-CC-05).
@@ -643,6 +660,7 @@ Records: [docs/decisions/workflow.md](docs/decisions/workflow.md).
 | [D-WF-16](docs/decisions/workflow.md#d-wf-16-adherence-check) | Adherence is checked by hand after the first release and each major model or Claude Code upgrade: a planted typo and bug, three scripted prompts (T0, T1, T2), one row per run in the adherence log | - | - | Instruction files are context, not enforced configuration, and template CI cannot drive a Claude session without secrets, so behaviour has to be observed | `claude -p` in template CI (needs a key, flaky); the reminder hook switched on in advance | `/docs/maintaining.md`, `/docs/adherence-log.md` | [memory][cc-memory], [best practices][cc-best] |
 | [D-WF-17](docs/decisions/workflow.md#d-wf-17-copied-code-and-secrets) | Copied code keeps its licence notice and records its source and licence; secrets are never read, printed or committed, backed by deny rules for `.env` files and cargo credentials | - | - | Licences travel with copied code and cargo-deny cannot see pasted code; Read deny rules stop Claude's file tools from opening those paths | An AI contribution policy by default (D-AG-11); denying every dot file | `docs/dev/workflow.md`, `.claude/settings.json` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), [kernel coding assistants](https://docs.kernel.org/process/coding-assistants.html), [permissions][cc-perms] |
 | [D-WF-18](docs/decisions/workflow.md#d-wf-18-reports-environment-logging-and-comments) | Functions over 100 lines are named in the report; one `Result` function reads the environment; `tracing`, not `eprintln!`; comments cite ADRs, never plan steps, within 100 columns | - | - | Nebula's audit found long functions whose numbered comments named their parts, silent defaults for unparsable variables, prints in libraries and stale plan references in comments (measured) | `too_many_lines` (noise, D-MO-04); a configuration crate by default | `AGENTS.md`, `docs/dev/rust-conventions.md` | [rustfmt wrap_comments](https://rust-lang.github.io/rustfmt/?version=master&search=wrap_comments) |
+| [D-WF-19](docs/decisions/workflow.md#d-wf-19-issues-are-the-store-for-loose-ends) | With CI (GitHub), loose ends are issues: step 11 opens one per follow-up, plans name the issues they take up, commits carry `Fixes #N`, and issue work needs no go-ahead | - | - | Nebula's ISSUES.md grew for three weeks into entries nobody could filter or close from a commit, then moved to GitHub issues (own repositories) | An ISSUES.md; a go-ahead per issue; a project board | `.github/ISSUE_TEMPLATE/finding.md`, `AGENTS.md`, `docs/dev/workflow.md` | [GitHub: linking a commit to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue) |
 
 ### TL: Rust tooling, CI and repository hygiene
 

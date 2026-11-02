@@ -402,6 +402,7 @@ def check_files(p):
         "Cargo.lock": False,  # D-TL-38, D-TL-15: the first cargo command writes it
         ".github/workflows/ci.yml": o["ci"] != "none",
         ".github/dependabot.yml": o["ci"] != "none",
+        ".github/ISSUE_TEMPLATE/finding.md": o["ci"] != "none",  # D-WF-19
         ".github": o["ci"] != "none",
         ".claude/hooks/stop-check.sh": o["stop_hook"] == "check",
         ".claude/hooks": o["stop_hook"] == "check",
