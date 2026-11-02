@@ -1,6 +1,6 @@
 # {{project-name}}
 <!-- Canonical instructions for every coding agent; Claude Code reads them through CLAUDE.md.
-Budget: at most 120 rendered lines (template CI checks it) and about 3k tokens. Add a line only when
+Budget: at most 150 rendered lines (template CI checks it) and about 4k tokens. Add a line only when
 an agent got something wrong twice or a review caught it; prefer a lint, test, permission rule or
 `just` recipe over prose. Claude Code strips block comments like this one, other agents read them,
 so keep them short. IDs point to the rust-template decision records.
@@ -37,7 +37,7 @@ Before any task that changes the repository, state its tier in one line, for exa
 5. Red: for new behaviour or a bug fix, first write a test and see it fail for the expected reason. Skip this for docs, config and pure refactors.
 6. Green: make the smallest change that passes.
 7. Tidy: refactor only code you touched; structural changes (moves, renames, extractions) {% if commit_policy == "never" %}are listed apart from behaviour changes in the report, each with its own suggested message{% else %}get their own commit{% endif %}.
-8. Verify: run `just verify` (a T0 that changes only docs or comments may run the narrowest check that covers it) and read the output. A failure step 2 didn't record is yours; in a check step 2 didn't run, it is yours only if your diff can cause it, otherwise report it as pre-existing instead of fixing it. Sum up the result in one `Verified:` line.
+8. Verify: run `just verify` and read the output. Two cases run less. A T0 that changes only docs or comments runs the narrowest check that covers it. A plan step other than the plan's last runs `just fmt-check`, `just lint`, and the tests and docs of the crates it changes and of those whose tests exercise what changed (`cargo nextest run -p <crate>`, `cargo doc --no-deps -p <crate>`, and the crate's standalone `just test` line if it has one); the plan's last step runs `just verify` on the whole plan, before step 9, and a failure it finds in an earlier step is fixed in a new commit. A failure step 2 didn't record is yours; in a check step 2 didn't run, it is yours only if your diff can cause it, otherwise report it as pre-existing instead of fixing it. Sum up the result in one `Verified:` line; a narrow one names what ran and ends `; just verify at the plan's end`.
 9. Review (T2/T3): a reviewer that didn't write the code checks the diff from the plan's base commit against the plan; fix Critical and Important findings, list Minor ones for the user.
 10. Commit: {% if commit_policy == "ask" %}when a unit is finished and verified, propose the commit message and wait for the user's go-ahead.{% elsif commit_policy == "per-feature" %}commit each finished, verified unit (one logical change, step 8 green) without asking.{% elsif commit_policy == "never" %}don't commit; leave the changes in the working tree and suggest a commit message in the report.{% endif %}{% if commit_policy != "never" %}{% if branch_model == "feature" %} On the default branch, make a short-lived branch before the first commit, named `feat/<slug>` as in step 4.{% elsif branch_model == "dev" %} Commit only on `dev`, never on the default branch; the user merges `dev` into it.{% elsif branch_model == "trunk" %} Commit directly on the default branch, or on the experiment's `exp/<slug>` branch; the user decides when an experiment merges into the default branch or is dropped.{% endif %}{% endif %}
     {% if commit_style == "plain" %}Message: an imperative summary of at most 72 characters with an optional `area:` prefix, a body that says why, then the `Verified:` line{% elsif commit_style == "conventional" %}Message: Conventional Commits (`type(scope): summary`), a body that says why, then the `Verified:` line{% endif %} (docs/dev/workflow.md §6). Never push, merge or open a PR unless asked.
@@ -47,9 +47,10 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 
 ## Done means
 <!-- D-WF-05, D-WF-06, D-TL-15 -->
-- `just verify` passes (a T0 that changes only docs or comments: the narrowest check that covers it), and `Cargo.lock` changes made by cargo are part of the change{% if ci != "none" %} (CI builds with `--locked`){% endif %}.
+- `just verify` passes (for a plan, at its last step; for a T0 that changes only docs or comments, the narrowest check that covers it), and `Cargo.lock` changes made by cargo are part of the change{% if ci != "none" %} (CI builds with `--locked`){% endif %}.
 - New behaviour and every fixed bug have a test; no test was weakened, ignored or deleted.
 - The diff holds only the task: no debris, no new `#[allow]`; each new `#[expect]` is named in the report.
+- A `mod tests` that had reached half its file was first moved to `tests.rs`, in a {% if commit_policy == "never" %}change{% else %}commit{% endif %} of its own.
 {%- if kind == "app" %}
 - After changes to wiring or startup, the real binary had a bounded smoke run once the user agreed to it, or the report says it was not run; green checks don't prove it starts.
 {%- elsif kind == "bevy" %}
@@ -65,6 +66,9 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - Stay in scope: do what was asked and report other problems instead of fixing them; no drive-by refactors or reformatting.
 - Build the simplest thing that works: no traits, generics or layers with a single user, no unrequested options, no handling for cases that cannot happen. Validate input at boundaries.
 - Two strikes: when a problem survives two fix attempts, stop patching, undo your own edits back to the last state that passed its checks (never discard changes you didn't make), find the root cause and bring the user options.
+{%- if branch_model == "trunk" and commit_policy != "never" %}
+- Commit an experiment and revert it with a new commit (or leave it on its `exp/<slug>` branch); never undo it by hand. A revert commit holds only the revert; its records go in a commit of their own.
+{%- endif %}
 - Read before claiming: open the code, and for a crate the docs of the version in Cargo.lock, before saying how it works.
 - Edit with small, exact edits on freshly read text, never through the shell (sed, scripts, heredocs, redirection). Write a whole file only when it is new or you said so first.
 - Follow recorded decisions (docs/decisions/, this file). Disagree once, with reasons; then follow them or propose a superseding ADR.
@@ -74,19 +78,25 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 
 ## Rust
 <!-- D-MO-01, D-MO-03, D-MO-04, D-MO-07, D-MO-09, D-TL-04, D-TL-07, D-TL-10, D-WF-06 -->
-- Errors: libraries return typed errors (thiserror) that carry what a caller needs to act on; binaries use anyhow with `.context(...)` at each layer. Adding either crate is a dependency decision. Panic only for bugs; an `expect` message says why failure is impossible.
+- Errors: libraries return typed errors (thiserror) that carry what a caller needs to act on; binaries use anyhow with `.context(...)` at each layer, and only a binary's edge turns an error into a string (`e.to_string()`); nothing discards the cause (`map_err(|_| ...)`). Adding either crate is a dependency decision. Panic only for bugs; an `expect` message says why failure is impossible, "because <who> guaranteed <what>", and when no one did, the `Err` is handled. A fallback (`unwrap_or(0)`) in a computation that carries an invariant hides a bug: `expect` the precondition or make the lookup infallible.
 {%- if module_style == "self_named" %}
 - Module files: a module with children is `foo.rs` plus `foo/`, never `foo/mod.rs` (clippy `mod_module_files`). To convert one, `git mv foo/mod.rs foo.rs` (rust-analyzer assist `move_from_mod_rs`).
 {%- elsif module_style == "mod_rs" %}
 - Module files: a module with children is `foo/mod.rs`, a leaf is `foo.rs` (clippy `self_named_module_files`). To give a leaf children, create `foo/` and `git mv foo.rs foo/mod.rs` (rust-analyzer assist `move_to_mod_rs`).
 {%- endif %}
 - Modules: one concept each, named for the domain, never `utils`, `helpers`, `common`, `misc`, `types` or `manager`. Past about 500 lines look for a seam; past about 1000, split the file or justify it in its `//!` docs. Read docs/dev/rust-conventions.md before adding a module folder, crate or dependency.
-- Visibility: private or `pub(crate)` by default. {% if kind == "lib" %}New `pub` items, re-exports and crates are API decisions (T2 or higher).{% else %}The library's `pub` items exist for `main.rs` and tests/it, so they are internal: they don't raise the tier or count as public API. Public API here is what users see: arguments, output, file and save formats. New crates are T3.{% endif %}
+- Visibility: private or `pub(crate)` by default. {% if kind == "lib" %}New `pub` items, re-exports and crates are API decisions (T2 or higher).{% else %}The library's `pub` items exist for `main.rs` and tests/it, so they are internal: they don't raise the tier or count as public API. Public API here is what users see: arguments, output, file and save formats. New crates are T3.{% endif %} A crate's modules are private and its root `pub use`s the API, so `unreachable_pub` sees the rest; a struct's fields are all private or all public.
 {%- if kind != "lib" %}
 - `main.rs` stays thin: it calls the library by crate name and never declares `mod`.
 {%- endif %}
-- Comments and docs explain why and state invariants, errors and panics. Describe the code as it is, never its history or this conversation.
-- Tests check behaviour and would fail if the implementation were wrong; they are deterministic (seeded randomness, injected clock, no network).
+- Comments and docs explain why and state invariants, errors and panics. Describe the code as it is, never its history or this conversation: cite ADRs and papers, never a plan's step, phase, stage or milestone, "for now" or who chose. A constant's doc gives its meaning, its unit and the one figure that justifies it; alternatives tried go in docs/dev or the plan. Reflow a doc paragraph after editing it; no `///` line passes 100 columns.
+- Imports come in three groups separated by blank lines: std, external crates, then `crate::` and `super::`.
+- One home for each value: a value that belongs to a channel, field or range (its step, bound, name, order) sits in that item's row, an `enum` with methods or one table of structs, never a second array indexed by the same positions.{% if kind == "bevy" %} A number the shader and the CPU must agree on is defined once in Rust and reaches WGSL as a shader def or a generated include; a WGSL `const` that says "must match" is a defect.{% endif %} A number with a name anywhere in the workspace is written by that name everywhere; a literal whose unit sits in a comment is a constant nobody declared.
+- Types say what they hold: a tuple crosses a function boundary or sits in a `Vec` or a field only when its parts have no names worth giving; three parts, or two of one type, make a `struct`. A parameter that changes what a function does is an `enum`, never a `bool` or `Option`; a struct never holds two `Option`s whose combination means something.
+- Across a boundary (the wire, a save{% if kind == "bevy" %}, the GPU{% endif %}): a value that crosses it (an index, count or id) has a fixed-width type at its source, so `usize` never reaches a `Serialize` type or an `as u32`. A mirror of a domain type lives beside the mirror with exactly one `From` each way, and its `as f32` precision argument is stated once, in its doc.
+- One copy: before writing a generator, lattice, hash, recorder, parser or geometry helper, search the workspace; a second copy moves to {% if layout == "workspace" %}the lowest crate both users depend on{% else %}one module both users import{% endif %}, in the same change.
+- Functions: a numbered comment or an `info_span!` inside a function names the function it should be, so extract it before adding the next step. A new or edited function over 100 lines is named in the report with why it stays whole.
+- {% if kind != "lib" %}Environment and logs: a binary reads its environment in one function that returns a `Result` and nowhere else; a value it cannot parse stops the program instead of becoming a default. {% else %}Logs: {% endif %}Library code logs with `tracing`; `eprintln!` only in `main.rs` before the subscriber exists and in CLI examples, and one crate's feature never makes another print. Timings and counters live in a stats struct or a sink the caller passes, never in fields of the thing measured.
 - `#[cfg]` and features switch whole modules{% if kind == "bevy" %} or `add_plugins` calls{% endif %}, never a lone `use` line.
 {%- if layout == "workspace" %}
 - Lints live only in `[workspace.lints]`. A per-crate delta is a crate-root `#![expect(lint, reason = "...")]` (or `deny`), repeated in that crate's examples, tests and benches, which are separate crate roots.
@@ -94,12 +104,29 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 {%- if unsafe_policy == "deny" %}
 - `unsafe` needs the user's go-ahead, then `#[expect(unsafe_code, reason = "...")]` on the smallest item and a `// SAFETY:` comment on every block.
 {%- endif %}
+
+## Tests
+<!-- D-TL-37, D-TL-17, D-WF-09, D-MO-04 -->
+- Tests check behaviour and would fail if the implementation were wrong; they are deterministic (seeded randomness, injected clock, no network). An assertion must be able to fail: never assert what a setup helper waited for, what a `const` equals, what the function was just called with, or what Rust's types guarantee (IEEE arithmetic, derives, exhaustive matches, a pure function equalling itself). The expected value comes from an independent fact or route, never from the implementation's formula typed again.
+- nextest runs every test in its own process, so a `OnceLock` or `LazyLock` shares nothing between tests: an expensive fixture belongs to one `#[test]`, which asserts everything the fixture supports, each assertion with its own message. A second test on the same fixture is another full build.
+- Size a run to its kind of check: an invariant or a relation holds in any state and runs a short one, a mechanism a few time constants, a calibration the production run. The test's comment cites the re-measured margin.
+- A headless test never sleeps, reads `Instant` or opens a socket: work meant for threads finishes inside the step, clocks are injected and deadlines count ticks. A performance figure is a bench or a report, not a test.
+{%- if kind == "bevy" and layout == "workspace" %}
+- Every crate whose tests step the engine names the same `bevy` features in its `[dev-dependencies]` (`multi_threaded` among them), so a test behaves the same alone and in the workspace, where another crate's features are unified in; `just test` runs such a crate on its own as well.
+{%- endif %}
+- Scratch directories live under `CARGO_TARGET_TMPDIR` (`temp_dir()` in unit tests, which lack it), carry the process id, and are removed by a guard, not by the test's last line.
+- {% if kind != "lib" %}The app a test analyses is the app the binary runs, taken from the crate{% if kind == "bevy" %} (`app()`){% endif %}, never assembled again in the test. {% endif %}Scaffolding and test surfaces are defined once, in a `#[cfg(test)]` module or beside what they test, never copied per file.
+- When `mod tests` is half the file, the next change first moves it to `tests.rs`, in a {% if commit_policy == "never" %}change{% else %}commit{% endif %} of its own.
+- Every test is reachable by `just test`: no tests in examples without `test = true`; a tuning report is a program's subcommand, never an `#[ignore]`d test.
 {%- if kind == "bevy" %}
 
 ## Bevy
 <!-- D-TL-28, D-TL-06 -->
 - Each feature module has a `pub(super) fn plugin(app: &mut App)` that registers its systems and resources; the parent adds it with `app.add_plugins(module::plugin)`.
 - Systems take `Res`, `Query` and other system parameters by value; the lint set already allows the clippy noise this causes.
+- A unique entity is a `Single` parameter or a resource, never `iter().next()`. Inside a crate, systems are ordered against `SystemSet`s a module exports, never against another module's function; a function made `pub(crate)` only for `.after()` is a missing set.
+- `Plugin::build` and systems never `assert!` on configuration or I/O: the binary checks its settings before it builds the app, and a system logs or reports what fails.
+- Bevy 0.19 makes every resource a component: spawning a resource type on an entity compiles, but nothing reads it there. Insert it as a resource.
 - Launch the app (`cargo run`, `just dev`) only after the user agrees: a GPU run takes the screen. `just dev` adds dynamic linking and Bevy's dev tools.
 - After `cargo remove`, check `git diff Cargo.toml`: it deletes `[profile.*.package.<name>]` tables for packages that aren't a member's direct dependency, such as the `wgpu-types` override.
 {%- endif %}
@@ -128,5 +155,5 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 None yet.
 
 ## Gotchas
-<!-- D-AG-04: one line each, proposed by an agent after a repeated mistake and approved by the user. Prune when this file nears 120 lines. -->
+<!-- D-AG-04: one line each, proposed by an agent after a repeated mistake and approved by the user. Prune when this file nears 150 lines. -->
 None yet.

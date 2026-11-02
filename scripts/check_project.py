@@ -76,9 +76,9 @@ FIRST_COMMIT_RULE = "no commits yet"
 
 # Section 5.1: the headings every AGENTS.md has. `Crates` (workspace) and `Bevy` (kind = bevy)
 # depend on options; check_agents tests those.
-AGENTS_HEADINGS =("Commands", "How every task runs", "Done means", "Conduct", "Rust",
+AGENTS_HEADINGS =("Commands", "How every task runs", "Done means", "Conduct", "Rust", "Tests",
                    "Boundaries", "Where to look", "Known-broken (not gated)", "Gotchas")
-AGENTS_MAX_LINES = 120  # D-AG-02
+AGENTS_MAX_LINES = 150  # D-AG-02
 CLAUDE_SECTION_MAX_LINES = 20  # D-AG-02
 
 # D-CC-02 and section 4.4: rules that must be present. Every shell rule is mirrored (D-CC-03).

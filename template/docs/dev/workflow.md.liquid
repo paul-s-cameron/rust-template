@@ -149,7 +149,11 @@ Each step ends with its exit condition: what must be true before moving on.
    section 5. Sum up the result in one line for the report and the commit message, for example:
    `Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny); smoke run not done`.
    A T0 change to docs or comments only may use the narrowest check that covers it
-   {%- if ci != "none" %}; CI runs the rest{% endif %}.
+   {%- if ci != "none" %}; CI runs the rest{% endif %}. A plan step other than the last runs the
+   narrow checks AGENTS.md step 8 names, and the last runs `just verify` on the whole plan: a warm
+   `just verify` on a Bevy workspace takes minutes (one project measured 7.5, 413 s of it tests),
+   so one run per plan step made a plan of ten steps cost over an hour of waiting, while workspace
+   clippy, which still sees every crate compile, takes under a minute.
    *Exit:* green, and the checklist clean or its exceptions listed for the report.
 9. **Review (T2/T3).** A reviewer that did not write the code (a fresh agent context or a person)
    gets the plan path, the Base commit from the plan, `git diff <base>` (committed and uncommitted
@@ -174,10 +178,10 @@ Each step ends with its exit condition: what must be true before moving on.
     the status of any ADR. If a mistake recurred or something behaved surprisingly, propose a
     one-line Gotcha for AGENTS.md.
 
-A plan with several steps runs steps 5-8 and 10 once per plan step (step 10 as the commit policy
-says), and updates Progress after each. Step 9 runs once, on the whole plan, after the last plan
-step's step 8 and before its step 10; a fix to a step that is already committed is a new commit.
-Step 11 runs once at the end.
+A plan with several steps runs steps 5-8 and 10 once per plan step (step 8 with the narrow
+checks, `just verify` at the last; step 10 as the commit policy says), and updates Progress after
+each. Step 9 runs once, on the whole plan, after the last plan step's step 8 and before its step
+10; a fix to a step that is already committed is a new commit. Step 11 runs once at the end.
 
 ## 3. Plan file
 <!-- D-WF-03, D-CC-10 -->
@@ -212,10 +216,10 @@ What this deliberately does not do.
 
 ## Steps
 {% if commit_policy == "never" -%}
-1. Each step is one logical change that leaves `just verify` green; the report suggests its commit
-   message.
+1. Each step is one logical change that leaves its step-8 checks green, the last `just verify`;
+   the report suggests its commit message.
 {%- else -%}
-1. Each step is one commit and leaves `just verify` green.
+1. Each step is one commit and leaves its step-8 checks green; the last runs `just verify`.
 {%- endif %}
 
 ## Progress

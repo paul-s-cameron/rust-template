@@ -4,7 +4,7 @@
 <!-- Claude-only mechanics; tool-neutral rules belong in AGENTS.md. At most 20 lines.
 D-AG-01, D-AG-02, D-AG-08, D-CC-04, D-CC-05, D-CC-06, D-CC-07, D-CC-08, D-CC-10, D-CC-11, D-WF-10,
 D-WF-14 -->
-- Step 8 is the `verify` skill: it formats (asking first when that would touch the user's uncommitted Rust files), runs `just verify` and prints the `Verified:` line. Claude Code's commit instructions run it again before a commit that is not docs- or tests-only; its first step then reuses a green run of this session when nothing changed since.
+- Step 8 is the `verify` skill: it formats (asking first when that would touch the user's uncommitted Rust files), runs `just verify` and prints the `Verified:` line. Claude Code's commit instructions run it again before a commit that is not docs- or tests-only; its first step then reuses a green run of this session when nothing changed since. Inside a plan, a step other than the last commits on AGENTS.md step 8's narrow checks instead, and the skill runs at the plan's last step.
 - T2/T3 work may start with `/feature <goal>`; without it, follow docs/dev/workflow.md the same way. In plan mode, present a T2 plan in the workflow.md §3 format; approving it on leaving plan mode is step 3's approval: save it unchanged to `docs/plans/YYYY-MM-DD-<slug>.md` with `Status: approved` and continue at step 4. A T3 still gets options and an ADR first.
 - Review (step 9): give a fresh general-purpose subagent the plan path, the plan's Base commit, `git diff <base>` and any untracked new files, and ask for every finding with a severity. The `code-review` skill checks correctness only and cannot see the plan, so it is at most an extra bug pass, with the target `<base>...HEAD`.
 {%- if commit_policy == "ask" %}

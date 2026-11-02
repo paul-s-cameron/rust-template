@@ -493,9 +493,10 @@ the other paths are files of this repository.
   review: the `slow-timeout`; revised 2026-11-02 (v0.2.0): the junit file.
 
 ## D-TL-17 Test layout
-- **Decision:** Unit tests go inline in `#[cfg(test)] mod tests`; once they dominate a file they
-  move to a child `tests.rs`. Integration tests are one binary, `tests/it/main.rs`, with one
-  module per area.
+- **Decision:** Unit tests go inline in `#[cfg(test)] mod tests`; once they are half the file
+  they move to a child `tests.rs`, in a commit of their own (D-MO-04). Integration tests are one
+  binary, `tests/it/main.rs`, with one module per area. What a test asserts and how long it runs:
+  D-TL-37.
 - **Default / option:** No option.
 - **Why:** Each `tests/*.rs` file is its own crate and link step; Cargo's own suite built 3x
   faster with 5x less disk after consolidating into one binary
@@ -509,7 +510,8 @@ the other paths are files of this repository.
 - **Enforced by:** Instruction only (rust-conventions.md). `scripts/check_project.py` checks only
   that `tests/it/main.rs` exists.
 - **Revisit when:** Cargo makes separate integration-test binaries cheap.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the move at
+  half the file, and the pointer to D-TL-37.
 
 ## D-TL-18 cargo-deny policy
 - **Decision:** A static `deny.toml`: `[graph] all-features = true`; advisories with
@@ -804,7 +806,11 @@ the other paths are files of this repository.
   nextest `--cargo-profile ci`); an empty `test_features`; in CI the Linux system libraries
   (`runner.os == 'Linux'` only) and `timeout-minutes: 40` for verify and msrv, replacing the 30
   and 20 of the other kinds (D-TL-24); never `--features dev` in CI; the Bevy section of
-  AGENTS.md, including a line to check `git diff Cargo.toml` after `cargo remove`; a `just dev`
+  AGENTS.md, including a line to check `git diff Cargo.toml` after `cargo remove`, that a unique
+  entity is a `Single` parameter or a resource and systems are ordered against exported
+  `SystemSet`s, that `Plugin::build` and systems never `assert!` on configuration or I/O, and
+  that Bevy 0.19 makes every resource a component, so one spawned on an entity is read by
+  nothing; a `just dev`
   ask rule beside `cargo run`'s, because a rule matches the command Claude
   writes, not the `cargo run` the recipe runs (D-CC-02); no rendered `Cargo.lock` (D-TL-15).
   Lints: D-TL-06.
@@ -834,7 +840,12 @@ the other paths are files of this repository.
   linkers at once on a 31 GB machine, which failed `just verify` with "The paging file is too
   small" (os error 1455); line tables gave 5.2 GB and a +5 GB peak, and panics through Bevy and
   wgpu still name the file and line (measured 2026-10-30, Nebula issue #142). The project's own
-  crates keep full debug info, so a debugger shows their locals.
+  crates keep full debug info, so a debugger shows their locals. The Bevy rules of v0.2.0 are
+  Nebula's audit findings (2026-10-30): `iter().next()` on a query that holds one entity,
+  systems ordered against another module's function made `pub(crate)` for `.after()`, asserts on
+  configuration inside `Plugin::build`, and a resource type spawned on an entity that compiled
+  and did nothing, since Bevy 0.19 makes every resource a component
+  ([Bevy 0.19 migration guide](https://bevy.org/learn/migration-guides/0-18-to-0-19/)).
 - **Alternatives:** bevy_new_2d's `dev_native` in `default` (relies on the Bevy CLI's release
   handling, which plain cargo ignores). A dynamic-linking sub-option. `bevy_lint` by default
   (dated, 2026-10-02: v0.6.0 supports Bevy 0.18 only, 0.19 works only from its main branch on a
@@ -859,7 +870,8 @@ the other paths are files of this repository.
   crates.io on 2026-09-28), or when `bevy_lint` releases a version for the pinned Bevy.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the `just dev` ask rule; revised 2026-10-05: the `cargo remove` line; revised
-  2026-11-02 (v0.2.0): line tables for dependencies.
+  2026-11-02 (v0.2.0): line tables for dependencies, and the four Bevy rules in AGENTS.md (the
+  resource-as-component note goes with the 0.19 pin).
 
 ## D-TL-29 Tool doctor and setup
 - **Decision:** `just doctor` prints the versions of rustc, cargo, just, cargo-nextest and
@@ -1072,4 +1084,44 @@ the other paths are files of this repository.
   stub probe shows the library's tests still run.
 - **Revisit when:** A binary gains tests of its own (it then drops `test = false`), or nextest
   skips harness-less binaries by itself.
+- **Status:** accepted, template v0.2.0, 2026-11-02.
+
+## D-TL-37 What a test asserts and how long it runs
+- **Decision:** An assertion must be able to fail when the code is wrong: never what a setup
+  helper waited for, what a `const` equals, what the function was just called with, or what the
+  language guarantees (IEEE arithmetic, derives, exhaustive matches, a pure function equalling
+  itself); the expected value comes from an independent fact or route, never from the
+  implementation's formula typed again. nextest runs every test in its own process, so an
+  expensive fixture belongs to one `#[test]` that asserts everything the fixture supports, each
+  assertion with its own message. A run is sized to its check: an invariant runs short, a
+  mechanism a few time constants, a calibration the production run, and the test's comment cites
+  the margin measured at that length. A headless test never sleeps, reads `Instant` or opens a
+  socket; a performance figure is a benchmark or a report, not a test. Scratch directories live
+  under `CARGO_TARGET_TMPDIR` (`std::env::temp_dir()` in unit tests, which lack it), carry the
+  process id and are removed by a guard. The app a test analyses comes from the crate's own
+  constructor, never assembled again in the test; scaffolding is defined once. Every test is
+  reachable by `just test`: an example holds tests only with `test = true`, and a tuning report
+  is a program's subcommand, never an `#[ignore]`d test. In a Bevy workspace, a crate whose
+  tests depend on a dependency's feature names it in its own `[dev-dependencies]`, and
+  `just test` runs that crate on its own as well.
+- **Default / option:** No option. The Bevy line renders for `kind = bevy` with
+  `layout = workspace`; the app line for `app` and `bevy`.
+- **Why:** Nebula's audit of its 551 tests (2026-10-30) found each fault three or more times: 56
+  tests each spun up the same 25-year climate fixture, because a `OnceLock` shares nothing under
+  nextest's process per test ([nextest, how it works](https://nexte.st/docs/design/how-it-works/)),
+  and 88% of all test time was one crate; assertions on constants and on what the setup had
+  already waited for; expected values that restated the formula; walking tests that slept on wall
+  time and flaked (its issues #76 and #153); and a server test that could not fail in the
+  workspace build, because the client's Bevy features unified `multi_threaded` in. Merging and
+  sizing took its tests from 363 to 248 s without dropping an assertion (measured, its
+  faster-verify plan). `CARGO_TARGET_TMPDIR` is set for integration tests only
+  ([cargo environment variables](https://doc.rust-lang.org/cargo/reference/environment-variables.html)).
+- **Alternatives:** Fixtures shared through `OnceLock` (buys nothing under nextest); `#[ignore]`d
+  reports (unreachable by the gate); one assertion per test (one process and one fixture build
+  each).
+- **Implemented in:** `template/AGENTS.md.liquid` (the Tests section);
+  `template/docs/dev/rust-conventions.md`, Tests.
+- **Enforced by:** Instruction only. `scripts/check_project.py` checks that the Tests section
+  exists on every matrix row.
+- **Revisit when:** nextest shares fixtures across tests, or a project moves to another runner.
 - **Status:** accepted, template v0.2.0, 2026-11-02.

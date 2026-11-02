@@ -225,3 +225,20 @@ Each step is one commit, made when you ask (this repository's rule), with `just 
   comments and customising's typos line follow the order. `just check-decisions` ok (116 rows);
   `just matrix` (render) PASS, 65 rows in 61 s. Step 1's README status line rides in this
   commit, as the README also carries step 2's rows.
+- 2026-11-02, steps 3 and 4, one commit (deviation: the records of both were edited in one pass,
+  and a commit of step 3 alone would have held D-WF-18's record without its row, failing
+  `just check-decisions`).
+  - Step 3: AGENTS.md step 8 names the narrow checks and Done means says "for a plan, at its last
+    step"; workflow.md step 8, its plan paragraph and the template's Steps line; CLAUDE.md's
+    first line; the verify skill's description; the feature skill's loop. Records D-WF-02,
+    D-WF-03, D-WF-05 revised. `just check-decisions` ok; `just matrix` (render) PASS, 65 rows in
+    63 s, before step 4's edits.
+  - Step 4: AGENTS.md gains the Tests section, the Rust lines (errors' `expect` and fallbacks,
+    visibility, comments, imports, one home, types, boundaries, one copy, functions, environment
+    and logs), the Bevy lines and the experiment line (trunk); rust-conventions the detail; the
+    `tests.rs` line in Done means; the budget is 150 in `check_project.py`, D-AG-02, the
+    README, the maintainer AGENTS.md and maintaining.md, and `check_project.py` requires the
+    Tests heading. Records D-TL-37, D-MO-14, D-WF-18 new with rows; D-AG-02, D-MO-04, D-TL-17,
+    D-TL-28, D-WF-09, D-WF-12 revised. `just check-decisions` ok (119 rows);
+    `just matrix` (render) PASS, 65 rows in 65 s. The rendered line range is measured at
+    step 7.

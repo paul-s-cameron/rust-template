@@ -72,7 +72,7 @@ lands where post.rhai puts it and verbatim files are byte-identical to their sou
 files; strict JSON and TOML; the exact lint tables of D-TL-05; manifest shape, licence and Bevy
 deltas; nextest's `ci` profile; the justfile's recipes, its `[env]` attributes and its variables
 with and without `CI`; every permission rule, its PowerShell mirror, the option-dependent allow
-and ask pairs and the commit rule's list; the Stop hook; AGENTS.md's 120-line budget, its sections
+and ask pairs and the commit rule's list; the Stop hook; AGENTS.md's 150-line budget, its sections
 and option-dependent text (step 2's first-commit stop and `dev` and `trunk` rules among them); every `just`
 recipe a document, skill, rule or workflow names; ci.yml pins, triggers, concurrency group and job
 timeouts, and the generated README's install line against those pins; ADR 0001's `[values]`
@@ -233,7 +233,7 @@ referenced anywhere in the repository without a row; an unknown area code; two r
 records for one ID; an empty cell; a Decision, Why or Alternatives cell over its length; a link
 that misses its record; a record without a row or missing a field; a Files entry that does not
 exist; an ID outside an HTML comment in an instruction file. Warning: a row whose ID nothing outside the decision log references. The other
-half of D-DL-04 (AGENTS.md at most 120 lines and every named `just` recipe exists, in every
+half of D-DL-04 (AGENTS.md at most 150 lines and every named `just` recipe exists, in every
 combination) needs generated projects, so check_project.py runs it on every matrix row.
 
 ## Template CI

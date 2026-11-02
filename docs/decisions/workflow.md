@@ -80,8 +80,14 @@ from; the shipped files are what holds.
   T1 to T3, records the baseline by running each recipe of `just verify` on its own; T0 records
   none. Step 8 attributes failures by that baseline: one it did not record is the agent's, one in
   a check it did not run is the agent's only if its diff can cause it, and when `just verify`
-  stops at a recorded failure, the recipes after it run on their own. A plan with
-  several steps runs steps 5-8 and 10 once per plan step and step 9 once, before the last commit.
+  stops at a recorded failure, the recipes after it run on their own. A plan with several steps
+  runs steps 5-8 and 10 once per plan step, and step 9 once, before the last commit. Step 8 runs
+  `just verify` once per plan, at its last step; a step before it runs the narrow checks:
+  `just fmt-check`, `just lint`, and the tests and docs of the crates it changes and of those
+  whose tests exercise what changed (`cargo nextest run -p <crate>`,
+  `cargo doc --no-deps -p <crate>`, and the crate's standalone `just test` line if it has one).
+  A failure the full gate finds in an earlier step is fixed in a new commit, and a narrow
+  `Verified:` line names what ran and ends "; just verify at the plan's end".
 - **Default / option:** No option. The text of steps 4 and 10 is rendered from `branch_model`,
   `commit_policy` and `commit_style` (D-WF-10 to D-WF-12).
 - **Why:** Published methods converge on one skeleton: understand the task, agree what done means,
@@ -103,7 +109,11 @@ from; the shipped files are what holds.
   recipe: a narrow T1 baseline, or a single `just verify` run, left later checks unknown, and their
   pre-existing failures were then blamed on the agent [verified, a generated lib project with a
   broken intra-doc link]. The research proposed "T0: read the file", which the design lost; step 2
-  says it again.
+  says it again. One `just verify` per plan step cost Nebula over an hour of waiting on a plan of
+  ten steps: its warm gate took 7.5 minutes, 413 s of it tests, while workspace clippy, which
+  still sees every crate compile, took under a minute. A plan run on the narrow checks with one
+  full gate at the end let nothing through (observed 2026-10-30, its errors plan), so that
+  practice is the rule.
 - **Alternatives:** Anthropic's four-phase explore, plan, implement, commit loop on its own: it has
   no test-first, review or record steps. superpowers' skill chain as published: heavier than a solo
   developer needs, and its capitalised absolute rules conflict with Anthropic's advice to dial back
@@ -122,7 +132,8 @@ from; the shipped files are what holds.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the first-commit stop, the per-recipe baseline and its attribution rule, T0's narrow
   check limited to docs and comments, and the loop for plans with several steps; revised
-  2026-10-05: the `trunk` step-2 check.
+  2026-10-05: the `trunk` step-2 check; revised 2026-11-02 (v0.2.0): the narrow checks per plan
+  step.
 
 ## D-WF-03 Plans
 - **Decision:** T1 plans in chat in 3-6 lines (files, change, test, check) and goes on without
@@ -130,9 +141,10 @@ from; the shipped files are what holds.
   (Status; Tier, ADR, Branch and Base commit; Goal; Non-goals; Acceptance criteria, for a bug the
   current, expected and unchanged behaviour; Decisions, with each new dependency's pre-add
   vetting; Test list; Steps of one commit each, or one logical change each under
-  `commit_policy = never`; Progress, updated after every plan step) and stop until the user
-  approves. Step 4 records the Base commit; a plan with several steps runs steps 5-8 and 10 per
-  plan step and one review (step 9) for the whole plan. In Claude Code, a T2 plan approved on
+  `commit_policy = never`, each leaving step 8's narrow checks green and the last running
+  `just verify`; Progress, updated after every plan step) and stop until the user approves. Step
+  4 records the Base commit; a plan with several steps runs steps 5-8 and 10 per plan step and one
+  review (step 9) for the whole plan. In Claude Code, a T2 plan approved on
   leaving plan mode counts as step 3's approval: it is saved unchanged to the plan file with
   `Status: approved`. A plan records decisions, not code. Finished or abandoned plans move to
   `docs/plans/done/`; decisions that outlive the plan go into an ADR (D-WF-04).
@@ -170,7 +182,8 @@ from; the shipped files are what holds.
 - **Revisit when:** Claude Code lets plan mode write a caller-named file in a chosen directory, or
   the adherence check shows plans skipped.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the Base field, the per-plan-step loop, plan-mode approval and T1's exit condition.
+  review: the Base field, the per-plan-step loop, plan-mode approval and T1's exit condition;
+  revised 2026-11-02 (v0.2.0): the Steps line names the narrow checks.
 
 ## D-WF-04 Architecture decision records
 - **Decision:** An ADR is written for every T3 decision and for T2 decisions that outlive the
@@ -204,10 +217,11 @@ from; the shipped files are what holds.
 
 ## D-WF-05 Definition of done
 - **Decision:** Done has a deterministic part and a judgement part. Deterministic: `just verify`
-  passes. It runs `fmt-check`, `lint` (clippy on all targets of the workspace, warnings denied),
-  `test` (nextest, then doctests), `doc` (rustdoc warnings denied) and `deny` (cargo-deny bans,
-  licenses, sources); a T0 that changes only docs or comments may run the narrowest check that
-  covers it. Judgement: new behaviour and every fixed bug have a test, and no test was weakened,
+  passes; for a plan, at its last step, the steps before it running the narrow checks of D-WF-02.
+  It runs `fmt-check`, `lint` (clippy on all targets of the workspace, warnings denied), `doc`
+  (rustdoc warnings denied), `deny` (cargo-deny bans, licenses, sources) and `test` (nextest, then
+  doctests), the longest last (D-TL-14); a T0 that changes only docs or comments may run the
+  narrowest check that covers it. Judgement: new behaviour and every fixed bug have a test, and no test was weakened,
   ignored or deleted; the diff holds only the task, with no new `#[allow]` and every new
   `#[expect]` named in the report; Cargo.lock changes made by cargo are part of the change; after
   wiring or startup changes the real binary has a bounded smoke run once the user agreed to it, or
@@ -242,7 +256,7 @@ from; the shipped files are what holds.
   in the gate: not installed locally, so local and CI results would differ (documented extras,
   D-TL-19, D-TL-26). Advisories in the gate: they change without commits, so `just audit` runs
   apart and never blocks (D-TL-18). A Stop-hook gate by default (D-CC-08).
-- **Implemented in:** `template/justfile.liquid` (`verify: fmt-check lint test doc deny`);
+- **Implemented in:** `template/justfile.liquid` (`verify: fmt-check lint doc deny test`);
   `template/AGENTS.md.liquid` ("Commands", step 8, "Done means");
   `template/docs/dev/workflow.md.liquid` §2 step 8 and §5 (self-review checklist);
   `template/.claude/skills/verify/SKILL.md.liquid` (formats, runs `just verify`, and prints the
@@ -260,7 +274,8 @@ from; the shipped files are what holds.
   prose), or nextest gains doctest support.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: smoke runs always need the user's go-ahead, with a not-run fallback; T0's narrow check
-  covers docs and comments only; tests and doctests are counted separately.
+  covers docs and comments only; tests and doctests are counted separately; revised 2026-11-02
+  (v0.2.0): `just verify` once per plan, the tests last.
 
 ## D-WF-06 Feature-set gates
 - **Decision:** The justfile has two variables: `lint_features` for clippy and rustdoc, and
@@ -398,7 +413,7 @@ from; the shipped files are what holds.
   name the current, expected and unchanged behaviour; a property test is a cheap way to pin the
   last. With `branch_model = feature`, tests and code may land in one commit, and a tests-only
   commit is fine only on an unmerged feature branch; with `dev` or `trunk` they land together so
-  every commit stays green.
+  every commit stays green. What a test may assert and how long it runs: D-TL-37.
 - **Default / option:** Always on; no option. The commit rule depends on `branch_model`.
 - **Why:** A test seen failing for the right reason proves it can detect the defect, and writing it
   first makes the gaming of D-WF-07 visible [judgement]. Anthropic's guide shows the pattern of
@@ -423,7 +438,8 @@ from; the shipped files are what holds.
   comes before the fix.
 - **Revisit when:** The adherence check shows tests written after the fix, or a project adds
   mutation testing (a documented CI extra).
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the pointer to
+  D-TL-37.
 
 ## D-WF-10 Commit policy
 - **Decision:** The agent's permission to commit follows `commit_policy`, through one permission
@@ -529,8 +545,11 @@ from; the shipped files are what holds.
   in-progress plan on that branch, T0/T1 work never starts one, step 2 puts the agent on the
   task's branch before any edit, the user decides whether an experiment merges or is dropped (a
   dropped one's plan moves to docs/plans/done/ on the default branch), and the branch stays until
-  the user deletes it. Other branches only when the user asks, and every commit stays green. In
-  all variants CI runs on pushes to every branch, and merging happens only when asked.
+  the user deletes it. An experiment is committed and reverted with a new commit, never undone
+  by hand, and a revert commit holds only the revert, its records going in a commit of their
+  own, so reverting the revert brings back just the code. Other branches only when the user
+  asks, and every commit stays green. In all variants CI runs on pushes to every branch, and
+  merging happens only when asked.
 - **Default / option:** `branch_model` = `feature` (default for every kind) | `dev` | `trunk`, an
   advanced option behind `customize`.
 - **Why:** The developer's repositories use all three: rover a standing `dev` branch, most others
@@ -583,7 +602,8 @@ from; the shipped files are what holds.
   second person joins), or Claude Code's built-in branch rule changes.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the `dev` rule in step 2 and the name of the T0/T1 branch; revised 2026-10-05:
-  experiment branches and the step-2 rule for `trunk`.
+  experiment branches and the step-2 rule for `trunk`; revised 2026-11-02 (v0.2.0): experiments
+  are reverted by commit, and a revert holds only the revert.
 
 ## D-WF-13 Ask versus proceed
 - **Decision:** The agent asks only when different readings of the request lead to materially
@@ -738,3 +758,35 @@ from; the shipped files are what holds.
 - **Revisit when:** A project handles real secrets in other files (extend the deny list), or it
   starts accepting outside contributions.
 - **Status:** accepted, template v0.1.0, 2026-10-03.
+
+## D-WF-18 Reports, environment, logging and comments
+- **Decision:** A new or edited function over 100 lines is named in the report with the reason
+  it stays whole; a numbered comment or an `info_span!` inside a function names a function to
+  extract before the next step is added. A binary reads its environment in one function that
+  returns a `Result` and nowhere else, and a value that is set but cannot be parsed stops the
+  program instead of becoming a default. Library code logs with `tracing`; `eprintln!` appears
+  only in `main.rs` before the subscriber exists and in command-line examples, and one crate's
+  feature never makes another print. Timings and counters live in a stats struct or a sink the
+  caller passes, never in fields of the thing measured. An `expect` message says who guaranteed
+  the precondition ("because `load` validated the config"), and a fallback inside a computation
+  that carries an invariant hides a bug. Comments and docs cite ADRs and papers, never a plan's
+  step, phase, stage or milestone, "for now" or who chose; a constant's doc gives its meaning,
+  its unit and the one figure that justifies it; a doc paragraph is reflowed after an edit, and
+  no `///` or `//!` line passes 100 columns.
+- **Default / option:** No option; the environment sentence renders for `app` and `bevy`.
+- **Why:** Nebula's audit (2026-10-30) found functions of 200-600 lines whose numbered comments
+  named their missing parts, environment variables read in a dozen places with silent defaults
+  for unparsable values, `eprintln!` in library crates, timing fields on domain types, comments
+  naming plan steps that had closed weeks before, and doc lines past 100 columns, which rustfmt
+  never wraps because `wrap_comments` is unstable
+  ([rustfmt configuration](https://rust-lang.github.io/rustfmt/?version=master&search=wrap_comments))
+  [measured, its audit's §5]. Each is a review finding that a one-line rule prevents.
+- **Alternatives:** `clippy::too_many_lines` (D-MO-04 rejected it as noise for a judgement call);
+  a configuration crate by default (a dependency decision per project).
+- **Implemented in:** `template/AGENTS.md.liquid` (Rust section);
+  `template/docs/dev/rust-conventions.md` (Errors and panics, Docs and comments, Performance,
+  Logging, Modules).
+- **Enforced by:** Instruction only.
+- **Revisit when:** rustfmt stabilises `wrap_comments` (the width rule then becomes
+  configuration).
+- **Status:** accepted, template v0.2.0, 2026-11-02.

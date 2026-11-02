@@ -95,8 +95,10 @@ and [judgement] marks a design call.
 ## D-MO-04 Size thresholds are prompts
 - **Decision:** Past about 500 lines of non-test code, look for a seam when adding to a file; past
   about 1000, split the file or justify its size in its `//!` docs. A function past about 100 lines
-  gets a second look. Inline tests move to a child `tests.rs` once they dominate a file. No lint
-  enforces any of this.
+  gets a second look, and a new or edited one over 100 lines is named in the report with the
+  reason it stays whole (D-WF-18). Inline tests move to a child `tests.rs` once they are half
+  the file, in a commit of their own, before the next change to that file. No lint enforces any
+  of this.
 - **Default / option:** Not an option.
 - **Why:** The defect research finds no reliable size threshold (Fenton and Neil 1999, El Emam et
   al. 2002), and large Rust projects agree only loosely: most files are a few hundred lines and
@@ -111,14 +113,16 @@ and [judgement] marks a design call.
 - **Alternatives:** A hard limit or file-length lint (Clippy has none; a number would be arbitrary);
   `clippy::too_many_lines` on, rejected as noise for a judgement call; a single threshold of 1000 or
   of 400-600.
-- **Implemented in:** `template/AGENTS.md.liquid`, Rust section (500 and 1000);
-  `template/docs/dev/rust-conventions.md`, Modules (500, 1000, 100, what to keep together) and
-  Tests (the `tests.rs` move); `template/Cargo.toml.liquid` sets `too_many_lines = "allow"` in the
-  strict profile, with this ID.
+- **Implemented in:** `template/AGENTS.md.liquid`, Rust section (500 and 1000, the 100-line
+  report), Tests and Done means (the `tests.rs` move); `template/docs/dev/rust-conventions.md`,
+  Modules (500, 1000, 100, what to keep together) and Tests (the `tests.rs` move);
+  `template/Cargo.toml.liquid` sets `too_many_lines = "allow"` in the strict profile, with this
+  ID.
 - **Enforced by:** Instruction only. `scripts/check_project.py`'s exact lint-table comparison keeps
   `too_many_lines` allowed.
 - **Revisit when:** Reviews keep finding oversized files that agents did not flag.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the `tests.rs`
+  move at half the file in its own commit, and the 100-line report.
 
 ## D-MO-05 When a module becomes a folder
 - **Decision:** A module becomes a folder when it has two or more cohesive sub-concepts, its tests
@@ -387,3 +391,35 @@ and [judgement] marks a design call.
   `post.rhai`'s list: src, tests, benches, examples, build.rs).
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-05: the workspace lines and
   the allow rule.
+
+## D-MO-14 One home for each value, types that say what they hold
+- **Decision:** A value that belongs to one item of a set (a channel's step, bound, name or
+  order) lives with that item, in an `enum` with methods or one table of structs, never in a
+  second array indexed by the same positions. A number with a name is written by that name
+  everywhere; a literal whose unit sits in a comment is a constant nobody declared; for Bevy, a
+  number WGSL and Rust share is defined once in Rust and reaches WGSL as a shader def or a
+  generated include. Tuples only for parts with no names worth giving: three parts, or two of one
+  type, make a `struct`; a parameter that changes what a function does is an `enum`, never a
+  `bool` or `Option`; a struct never holds two `Option`s whose combination means something; a
+  struct's fields are all private or all public; a crate's modules are private and its root
+  `pub use`s the API. A value that crosses the wire, a save or the GPU has a fixed-width type at
+  its source, and a mirror type has exactly one `From` each way with its precision argument
+  stated once. Before writing a generator, lattice, hash, recorder, parser or geometry helper,
+  search the workspace; a second copy moves to the lowest crate both users depend on (one module
+  both import, in a single package), in the same change. Import groups: std, external crates,
+  then `crate::` and `super::`, separated by blank lines.
+- **Default / option:** No option; the WGSL clause renders for `kind = bevy` and the crate
+  clause per `layout`.
+- **Why:** Nebula's audit (2026-10-30) found parallel arrays indexed by the same positions that
+  had drifted, constants duplicated between WGSL and Rust behind "must match" comments, `usize`
+  on the wire, tuples of three unnamed parts in fields, two `Option`s whose combination carried
+  meaning, and the same lattice helper written in two crates; each had cost a bug or a review
+  round [measured, its audit's §5]. The newtype and enum rules extend D-TL-07's "make invalid
+  states unrepresentable" ([Rust API Guidelines](https://rust-lang.github.io/api-guidelines/)).
+- **Alternatives:** Lints for each (none exist for parallel arrays or shared constants); a
+  shader-constant generator by default (a build step the template does not ship, D-TL-23).
+- **Implemented in:** `template/AGENTS.md.liquid` (Rust section);
+  `template/docs/dev/rust-conventions.md` (Types and API, Modules).
+- **Enforced by:** Instruction only.
+- **Revisit when:** A lint covers one of these, or a project adopts a shader-constant generator.
+- **Status:** accepted, template v0.2.0, 2026-11-02.

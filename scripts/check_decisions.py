@@ -21,7 +21,7 @@ Errors (exit code 1):
   - a Markdown instruction file shows an ID outside an HTML comment (D-DL-03).
 Warnings: a row's ID that no file outside README.md and docs/decisions/ references (orphan).
 
-The other half of D-DL-04, per generated combination (AGENTS.md at most 120 lines, and every
+The other half of D-DL-04, per generated combination (AGENTS.md at most 150 lines, and every
 `just` recipe that AGENTS.md, CLAUDE.md or a skill names exists), needs generated projects, so
 scripts/check_project.py runs it on every row of the matrix.
 """

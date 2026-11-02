@@ -36,7 +36,7 @@ Run from the repository root, in PowerShell or Git Bash (the justfile calls Git 
 - Every config line that carries a decision gets its ID at the point of use (`# D-XX-NN`; inside an
   HTML comment in Markdown). JSON and skills are listed in the index's Files column instead.
   docs/maintaining.md specifies the README index and record formats.
-- The AGENTS.md a project gets stays within 120 lines in every combination; the matrix enforces it.
+- The AGENTS.md a project gets stays within 150 lines in every combination; the matrix enforces it.
 
 ## Rules
 - The matrix and the checks are the gate. A failing row is a template bug until shown otherwise:

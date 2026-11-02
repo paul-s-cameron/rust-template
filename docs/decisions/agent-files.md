@@ -42,7 +42,7 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
 - **Status:** accepted, template v0.1.0, 2026-10-03.
 
 ## D-AG-02 Size budget for the instruction files
-- **Decision:** A rendered `AGENTS.md` has at most 120 lines and about 3k tokens in every option
+- **Decision:** A rendered `AGENTS.md` has at most 150 lines and about 4k tokens in every option
   combination. The `CLAUDE.md` section after the import has at most 20 lines. Detail goes to the
   two documents of D-AG-06.
 - **Default / option:** Not an option.
@@ -53,24 +53,32 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   task). Context files raised agents' inference cost by over 20% on average without generally
   raising success rates ([Gloaguen et al., arXiv 2602.11988](https://arxiv.org/abs/2602.11988)
   [preprint, 2026]). The lines here are long (about 90 characters), so a token budget matters as
-  much as a line count; 120 lines leaves room for Gotchas [judgement].
+  much as a line count; the budget leaves room for Gotchas [judgement]. The first budget was 120:
+  Nebula's AGENTS.md reached 170 lines in its fourth week, 20 of them its Crates and Gotchas,
+  and every rule it added came from a mistake made twice or an audit finding; v0.2.0 carries
+  those rules back (D-TL-37, D-MO-14, D-WF-18), about 24 lines on the longest variant. 150
+  still reads in one pass, at about 4k tokens, and the alternative was cutting rules that each
+  had earned their line [judgement, 2026-11-02].
 - **Alternatives:** A 200-line ceiling alone, which ignores the token cost of long lines. No
   budget: instruction files sprawl, and one of the developer's repositories has an `AGENTS.md` of
-  several hundred lines [own repos].
+  several hundred lines [own repos]. Keeping 120 by moving the Crates section to an imported
+  file: two files to keep in step, and agents other than Claude Code don't follow imports.
 - **Implemented in:** The maintainer comment at the top of `template/AGENTS.md.liquid` states the
-  budget, and the Gotchas comment says to prune near 120 lines; the comment in
-  `template/CLAUDE.md.liquid` states the 20-line limit. Measured at build time: 96 to 111 lines
-  across every combination of the options that change `AGENTS.md`, and 98 lines for the default
-  project, about 2.5k tokens once Claude Code strips the comments (about 2.1k before the
-  pre-release review added first-commit, branch, baseline and run rules inside existing lines);
-  the `CLAUDE.md` section has at most eleven lines (its heading and up to ten bullets). Token
-  figures are character-based estimates, not tokenizer counts.
+  budget, and the Gotchas comment says to prune near 150 lines; the comment in
+  `template/CLAUDE.md.liquid` states the 20-line limit. Measured at build time for v0.1.0: 96 to
+  111 lines across every combination of the options that change `AGENTS.md`, and 98 lines for
+  the default project, about 2.5k tokens once Claude Code strips the comments (about 2.1k before
+  the pre-release review added first-commit, branch, baseline and run rules inside existing
+  lines); for v0.2.0, see the plan `docs/plans/2026-11-02-carry-back-nebula.md`'s Progress for
+  the measured range. The `CLAUDE.md` section has at most twelve lines (its heading and up to
+  eleven bullets). Token figures are character-based estimates, not tokenizer counts.
 - **Enforced by:** scripts/check_project.py (`agents` section) on every matrix row, in `just matrix`
-  and template CI: `AGENTS.md` over 120 lines or a `CLAUDE.md` section over 20 non-blank lines
+  and template CI: `AGENTS.md` over 150 lines or a `CLAUDE.md` section over 20 non-blank lines
   fails. The token budget is not checked mechanically.
-- **Revisit when:** Anthropic's length guidance changes, or Gotchas bring `AGENTS.md` near 120 lines
+- **Revisit when:** Anthropic's length guidance changes, or Gotchas bring `AGENTS.md` near 150 lines
   (prune before raising the limit).
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the budget is
+  150 lines.
 
 ## D-AG-03 Only non-derivable actionable lines
 - **Decision:** The agent files hold only lines an agent could not derive from the code and that
