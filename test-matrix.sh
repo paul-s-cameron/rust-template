@@ -13,7 +13,7 @@
 #             build    `just verify`, cargo-deny advisories (reported, never fatal), the lockfile,
 #                      negative probes (wrong module style, dead code, broken doc link, misspelled
 #                      lint name, an exploratory red test) and smoke tests of the Stop hook (also
-#                      inside a parent repository and in a worktree) and the git pre-commit hook
+#                      inside a parent repository and in a worktree)
 #             lock     the CI=true lockfile behaviour (D-TL-15)
 #             resolve  a bevy project's first cargo command creates Cargo.lock, and cargo-deny
 #                      checks the dependency tree, without compiling
@@ -325,21 +325,6 @@ hook_smoke() {
       rm -rf "$dir/.claude/worktrees" "$dir/.git"
       ;;
   esac
-  if [[ -f $dir/.githooks/pre-commit ]]; then
-    # Linux and macOS need the executable bit, which comes from the template's git mode.
-    case $(uname -s) in
-      MINGW* | MSYS* | CYGWIN*) ;;
-      *) [[ -x $dir/.githooks/pre-commit ]] ||
-        bad "$name: .githooks/pre-commit is not executable (store it as mode 100755, D-TL-30)" ;;
-    esac
-    (cd "$dir" && bash .githooks/pre-commit) >"$logs/$name.pre-commit.log" 2>&1 ||
-      bad "$name: the pre-commit hook rejects a formatted tree"
-    printf '\npub fn   spaced( ) -> u32 {   1 }\n' >>"$lib"
-    if (cd "$dir" && bash .githooks/pre-commit) >>"$logs/$name.pre-commit.log" 2>&1; then
-      bad "$name: the pre-commit hook accepts unformatted code"
-    fi
-    cp "$logs/$name.lib.rs" "$lib"
-  fi
 }
 
 build_row() {

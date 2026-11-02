@@ -125,11 +125,6 @@ doctor:
 # Install the pinned Rust toolchain
 setup:
     rustup toolchain install
-
-# D-TL-30: opt-in; the hook runs `cargo fmt --all --check` before each commit.
-# Use the repository's git hooks in .githooks
-install-hooks:
-    git config core.hooksPath .githooks
 {%- if kind == "bevy" %}
 
 # D-TL-28: this opens the game window; agents ask before running it.

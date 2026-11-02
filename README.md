@@ -49,7 +49,7 @@ Contents:
 | [just](https://just.systems/) | every recipe, `just verify` included | `cargo install --locked just@1.58.0` |
 | [cargo-nextest](https://nexte.st/) | `just test` | `cargo install --locked cargo-nextest@0.9.137` |
 | [cargo-deny](https://embarkstudios.github.io/cargo-deny/) | `just deny`, `just audit` | `cargo install --locked cargo-deny@0.19.8` |
-| [Git for Windows](https://gitforwindows.org/), on Windows only | the git hook, the `check` Stop hook, Claude Code's Bash tool | its installer |
+| [Git for Windows](https://gitforwindows.org/), on Windows only | the `check` Stop hook, Claude Code's Bash tool | its installer |
 
 Every check ran with cargo-generate 0.23.7, just 1.58.0, cargo-nextest 0.9.137 and cargo-deny
 0.19.8; a generated project's README installs, and its CI pins, the same versions of the last three
@@ -144,9 +144,7 @@ just setup            # rustup toolchain install: downloads the pinned toolchain
 just doctor           # prints the version of every tool the gate needs
 just verify           # the definition of done: format, lints, docs, dependency policy, tests
 git add -A
-git add --chmod=+x .githooks/pre-commit
 git commit -m "Initial commit from rust-template v0.2.0"
-just install-hooks    # optional: a format check before each commit (D-TL-30)
 ```
 
 - `just setup` downloads the toolchain that `rust-toolchain.toml` pins, `1.99.0` by default. An
@@ -158,8 +156,6 @@ just install-hooks    # optional: a format check before each commit (D-TL-30)
   `--force-git-init` when generating, or run `git init` in the project before `git add`; the
   generated README's First commit section says the same. Until the first commit exists, AGENTS.md
   step 2 tells an agent to stop and ask for it.
-- The second `git add` keeps the hook executable in clones on Linux and macOS, because Git for
-  Windows records mode 100644.
 - The first build writes `Cargo.lock` (no kind ships one, D-TL-38), so `just verify` runs before
   `git add` and the lock is in the first commit (D-TL-15).
 - The first branch is the template checkout's branch (`main` today) when you generate through the
@@ -251,7 +247,6 @@ my-app/
 ├── .github/                      absent with ci = none
 │   ├── workflows/ci.yml          just verify on every push and pull request; weekly advisories
 │   └── dependabot.yml            monthly grouped updates of crates, actions and the toolchain
-├── .githooks/pre-commit          cargo fmt --all --check; off until just install-hooks
 ├── docs/
 │   ├── dev/workflow.md           tiers, step detail, plan and ADR templates, review, commit format
 │   ├── dev/rust-conventions.md   errors, API, docs, tests, dependencies, modules, crates
@@ -274,7 +269,7 @@ my-app/
 ├── rustfmt.toml                  style_edition = "2024" and nothing else
 ├── rust-toolchain.toml           the exact pin, with rustfmt, clippy and rust-analyzer
 └── justfile                      verify, fmt, fmt-check, lint, test, test-one, doc, deny, audit,
-                                  doctor, setup, install-hooks
+                                  doctor, setup
 ```
 
 The app default is `proprietary`, so it has no LICENSE file. `MIT OR Apache-2.0` adds
@@ -362,7 +357,7 @@ Gates:
 | `verify` skill (`just verify`) | before each commit that is not docs- or tests-only, and on request | Claude Code | D-CC-05 |
 | `just verify` in CI | every push and pull request, unless `ci = none` | everyone | D-TL-24 |
 | Permission rules | every tool call | Claude Code | D-CC-02, D-WF-10 |
-| Opt-in: pre-commit format check, Stop hook | each commit; each turn | whoever turns them on | D-TL-30, D-CC-08 |
+| Opt-in: Stop hook | each turn | whoever turns it on | D-CC-08 |
 
 What is deliberately not automated, and why:
 - No hooks by default. Per-turn hooks cost time on every turn, a blocking check fights the
@@ -382,8 +377,8 @@ What is deliberately not automated, and why:
   `-f`, `--force` or `--discard-changes` and `git checkout` with `-f` or `--force`, `cargo publish`,
   `yank` and `owner`, `git commit` when `commit_policy = ask`, and edits to the justfile,
   clippy.toml, rustfmt.toml, deny.toml, rust-toolchain.toml and `.github/workflows/**` (D-CC-02,
-  D-WF-10). Edits to Cargo.toml (its dependency and `[lints]` tables), `.config/nextest.toml`,
-  `.githooks/pre-commit` and `.github/dependabot.yml` have no rule: auto mode applies them without
+  D-WF-10). Edits to Cargo.toml (its dependency and `[lints]` tables), `.config/nextest.toml`
+  and `.github/dependabot.yml` have no rule: auto mode applies them without
   a prompt, so AGENTS.md's Boundaries are the only control there (D-CC-02, D-TL-05, D-WF-07).
   Writes to `.claude/` are protected-path writes: Manual mode prompts for each, while auto mode
   leaves them to its classifier (D-CC-02).
@@ -703,7 +698,7 @@ Records: [docs/decisions/tooling.md](docs/decisions/tooling.md).
 | [D-TL-27](docs/decisions/tooling.md#d-tl-27-build-profiles) | app and lib keep Cargo's default profiles; profile tweaks are documented edits | - | - | Every tweak trades compile time for speed and should follow a measurement | Profile options in the template | `Cargo.toml`, `/docs/customising.md` | [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html), [Rust Performance Book](https://nnethercote.github.io/perf-book/build-configuration.html) |
 | [D-TL-28](docs/decisions/tooling.md#d-tl-28-bevy-kind) | `kind = bevy` adds `bevy = "0.19"`, a plugin with headless tests, a `dev` feature outside `default` for `just dev`, Bevy's profiles plus a `ci` profile, CI system libraries and an AGENTS.md section | - | - | Bevy is the developer's main framework, and its setup guide recommends these profiles and dynamic linking while developing; keeping `dev` out of `default` means a release build never needs the Bevy dylib | bevy_new_2d's `dev_native` in `default`; a dynamic-linking sub-option; `bevy_lint` by default (no release for Bevy 0.19, dated); a Bevy-library kind | `Cargo.toml`, `src/lib.rs`, `src/main.rs`, `justfile`, `.github/workflows/ci.yml`, `deny.toml` | [Bevy setup](https://bevy.org/learn/quick-start/getting-started/setup/), [bevy#14291](https://github.com/bevyengine/bevy/issues/14291), [Bevy Linux dependencies](https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md), [cargo remove source](https://github.com/rust-lang/cargo/blob/master/src/bin/cargo/commands/remove.rs) |
 | [D-TL-29](docs/decisions/tooling.md#d-tl-29-tool-doctor-and-setup) | `just doctor` prints the tool versions and `just setup` runs `rustup toolchain install`; the generated README installs the tools at the versions CI pins, which equal the local installs | - | - | Local and CI versions must match, or a check passes in one place and fails in the other (an unversioned install got cargo-deny 0.20 against CI's 0.19), and downloading a toolchain should be a deliberate step | A setup recipe that runs `cargo install`; no doctor recipe; an unversioned install line | `justfile`, `README.md` | [rustup overrides][rustup-overrides], verified locally |
-| [D-TL-30](docs/decisions/tooling.md#d-tl-30-opt-in-git-hook) | `.githooks/pre-commit` runs `cargo fmt --all --check` and is off until `just install-hooks`; the template stores it as mode 100755 | - | - | Git for Windows runs hooks with its own `sh`; a fast format check catches the docs- and tests-only commits the verify step skips, and slow hooks get bypassed | cargo-husky; the pre-commit framework; lefthook; a hook running all of `just verify` | `.githooks/pre-commit`, `justfile` | [githooks](https://git-scm.com/docs/githooks), verified locally |
+| [D-TL-30](docs/decisions/tooling.md#d-tl-30-no-git-hook) | No git hook ships; v0.1.0's opt-in `cargo fmt --all --check` hook, its `install-hooks` recipe and its executable-bit handling are gone | - | - | The verify skill formats before every commit, so the hook guarded nothing, and Nebula never enabled it in a month (own repositories) | cargo-husky; the pre-commit framework; lefthook; a hook running all of `just verify`; keeping the opt-in hook | - | [githooks](https://git-scm.com/docs/githooks), own repositories |
 | [D-TL-31](docs/decisions/tooling.md#d-tl-31-no-release-tooling) | Every project has a Keep a Changelog `CHANGELOG.md` and `publish = false`; release-plz, cargo-dist and trusted publishing are documented extras | - | - | Nothing reaches crates.io by accident, and release automation pays off only for projects that publish | release-plz or cargo-dist by default | `CHANGELOG.md`, `Cargo.toml`, `/docs/customising.md` | [Keep a Changelog][keepachangelog], [release-plz](https://release-plz.dev/docs) |
 | [D-TL-32](docs/decisions/tooling.md#d-tl-32-licence-from-one-value) | One value sets both the manifest's licence and the LICENSE files; `proprietary` writes neither; Prosperity, which is not an SPDX identifier, writes `license-file = "LICENSE.md"` | `proprietary` (app, bevy), `MIT OR Apache-2.0` (lib) | `license` | A template that silently gives a private application MIT is a reported complaint, while libraries follow the ecosystem's dual licence | `MIT OR Apache-2.0` for every kind; no licence handling; `license = "Prosperity-3.0.0"` (not SPDX) | `Cargo.toml`, `LICENSE-MIT`, `LICENSE-APACHE`, `LICENSE-PROSPERITY.md`, `post.rhai` | [Cargo licence fields](https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields), [ratatui/templates#118](https://github.com/ratatui/templates/issues/118), [API guidelines](https://rust-lang.github.io/api-guidelines/necessities.html) |
 | [D-TL-33](docs/decisions/tooling.md#d-tl-33-no-default-members) | The workspace root leaves `default-members` unset, with a commented stanza for when to set it; every recipe passes `--workspace` | - | - | Unset, commands cover every member; set, it silently narrows a bare `cargo test`, which pays off only beside a heavy crate | `default-members` set to the light crates | `Cargo.toml` | [workspaces][cargo-workspaces] |

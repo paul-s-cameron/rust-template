@@ -119,7 +119,7 @@ STOP_CHECK_COMMAND = r'bash "\$\{CLAUDE_PROJECT_DIR\}/\.claude/hooks/stop-check\
 
 # D-TL-13 and D-TL-14.
 RECIPES = {"default", "verify", "fmt", "fmt-check", "lint", "test", "test-one", "doc", "deny",
-           "audit", "doctor", "setup", "install-hooks"}
+           "audit", "doctor", "setup"}
 
 # D-TL-32: the manifest field each licence uses. Prosperity-3.0.0 is not an SPDX identifier (it is
 # absent from SPDX license-list-data 3.29.0, checked 2026-10-02, although the spec says otherwise),
@@ -389,7 +389,7 @@ def check_syntax(p):
 def check_files(p):
     o, m = p.o, p.member
     always = [".claude/settings.json", ".claude/skills/verify/SKILL.md",
-              ".claude/skills/feature/SKILL.md", ".config/nextest.toml", ".githooks/pre-commit",
+              ".claude/skills/feature/SKILL.md", ".config/nextest.toml",
               "docs/dev/workflow.md", "docs/dev/rust-conventions.md",
               "docs/decisions/0001-template-baseline.md", ".editorconfig", ".gitattributes",
               ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md", "CHANGELOG.md", "Cargo.toml",
@@ -621,10 +621,7 @@ def check_configs(p):
     if ec is not None:
         p.expect(re.search(r"^root\s*=\s*true\s*$", ec, re.M),
                  ".editorconfig: root = true (D-TL-21)")
-    hook = p.text(".githooks/pre-commit")
-    if hook is not None:
-        p.expect("cargo fmt --all --check" in hook,
-                 ".githooks/pre-commit must run cargo fmt --all --check (D-TL-30)")
+    p.expect(not p.exists(".githooks"), "no git hook ships (D-TL-30)")
     changelog = p.text("CHANGELOG.md")
     if changelog is not None:
         p.expect("## [Unreleased]" in changelog, "CHANGELOG.md: no ## [Unreleased] (D-TL-31)")

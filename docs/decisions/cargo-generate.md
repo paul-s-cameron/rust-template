@@ -378,7 +378,7 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Decision:** cargo-generate creates the git repository but makes no commit, except that it
   creates none with `--init` or `--vcs none`, inside another git repository (it reuses that one),
   or when the project joins a Cargo workspace. The generated README gives the first-commit
-  commands: `just verify`, `git add -A`, `git add --chmod=+x .githooks/pre-commit`, then
+  commands: `just verify`, `git add -A`, then
   `git commit -m "Initial commit from rust-template v<version>"`; with `--init` (the built-in
   `is_init`) it adds `git init` first, and otherwise it names the exceptions and
   `git rev-parse --show-toplevel`. When the repository has no commits yet, AGENTS.md and
@@ -406,10 +406,10 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   `master` when it is unset and on this machine [verified 2026-10-03 with cargo-generate 0.23.7;
   `try_get_branch_from_path` in [git/utils.rs](https://github.com/cargo-generate/cargo-generate/blob/v0.23.7/src/git/utils.rs)].
   Either way the agent files say "the default branch". A commit from a hook would need
-  `--allow-commands`. The second `git add` is needed because Git for Windows records mode 100644
-  (`core.fileMode = false`), and the hook must be executable on Linux and macOS (D-TL-30)
-  [verified, Git 2.52]. Deviation from the design: the design said cargo-generate always created
-  the repository and gave the agent no instruction for the state before the first commit.
+  `--allow-commands`. Until v0.2.0 a second `git add --chmod=+x` kept the opt-in git hook
+  executable, Git for Windows recording mode 100644; the hook is gone (D-TL-30). Deviation from
+  the design: the design said cargo-generate always created the repository and gave the agent
+  no instruction for the state before the first commit.
 - **Alternatives:** A commit from `post.rhai` through `system::command`; naming `main` in the agent
   files, wrong wherever `master` is the default.
 - **Implemented in:** `template/README.md.liquid` (First commit, with the `is_init` branch; for
@@ -423,7 +423,8 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   cargo-generate starts committing or changes its `--init` or discover behaviour.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the exceptions to "creates the repository" and the step-2 stop before the first commit;
-  revised 2026-10-05: `trunk`'s switch rules name `main` and `master` in the settings.
+  revised 2026-10-05: `trunk`'s switch rules name `main` and `master` in the settings; revised
+  2026-11-02 (v0.2.0): no `--chmod` step, the hook being gone.
 
 ## D-CG-15 Personal defaults in a favorite
 - **Decision:** The developer's own preferences (for example `module_style = "mod_rs"`) go in
@@ -482,8 +483,8 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   in the other style must fail naming the lint, dead code must fail `just lint`, a broken
   intra-doc link must fail `just doc`, a misspelled lint name must fail `just lint`, and a red test
   with a warning stub must still run under `just test-one`); and smoke-tests the Stop hook exactly
-  as settings.json states it (also inside a parent repository and in a worktree), and the
-  pre-commit hook. Abort rows look for a phrase of the error message after the log's `Error` line,
+  as settings.json states it (also inside a parent repository and in a worktree). Abort rows
+  look for a phrase of the error message after the log's `Error` line,
   and the lock rows for Cargo's own "--locked was passed to prevent this": the value and the flag
   alone are echoed into every log, so the first version of both checks could not fail. A check
   is trusted only after it has been seen failing: 27 defects injected into a passing project were
@@ -507,7 +508,8 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   cheap enough to run on every push.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: abort and lock checks that can fail, the value-source and replay rows, isolation from the
-  caller's cargo-generate settings, and the new probes and hook cases.
+  caller's cargo-generate settings, and the new probes and hook cases; revised 2026-11-02
+  (v0.2.0): no pre-commit hook smoke test.
 
 ## D-CG-17 Template CI
 - **Decision:** `.github/workflows/template-ci.yml` runs on every push, on pull requests, weekly and
@@ -538,13 +540,14 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 - **Implemented in:** `.github/workflows/template-ci.yml` (`TOOLS` equal to the payload ci.yml's
   pins: just 1.58.0, cargo-nextest 0.9.137, cargo-deny 0.19.8; jsonschema 4.26.0; Python 3.14);
   `docs/maintaining.md`, "Template CI" and release checklist steps 4 to 6.
-- **Enforced by:** GitHub Actions, once the repository is pushed. As of 2026-10-03 nothing is
-  pushed, so the workflow has never run: the binstall fallback on Windows, the runner path
-  handling and the executable-bit check on Linux are untested.
+- **Enforced by:** GitHub Actions. The push of v0.1.0 (2026-10-06) ran every job green; the
+  weekly runs since 2026-10-12 fail in the `latest` matrix jobs and the Bevy job (the README's
+  Known limitations say how).
 - **Revisit when:** The first push (read the first run); cargo-generate gains an install-action
   manifest.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the event is part of the concurrency group.
+  review: the event is part of the concurrency group; revised 2026-11-02 (v0.2.0): what the
+  first runs showed.
 
 ## D-CG-18 Template versioning
 - **Decision:** Releases are semver tags `vX.Y.Z` with a Keep a Changelog `CHANGELOG.md`.

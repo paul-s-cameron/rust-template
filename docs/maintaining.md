@@ -54,7 +54,7 @@ Each row has a mode. In the render tier every mode but `abort` and `sources` onl
 | Mode | Full tier adds |
 |---|---|
 | `render` | nothing |
-| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); a Cargo.lock exists after the first build; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`, a misspelled lint name in Cargo.toml fails `just lint`, and a red test with a warning stub still runs under `just test-one`); smoke tests of the Stop hook (run exactly as settings.json states it, also inside a parent repository and in a worktree) and of `.githooks/pre-commit` |
+| `build` | `just verify`; `cargo deny check advisories` (reported, never fatal: advisories change without commits, D-TL-18); a Cargo.lock exists after the first build; negative probes (a module in the other file style fails `just lint` naming the style lint, dead code fails `just lint`, a broken intra-doc link fails `just doc`, a misspelled lint name in Cargo.toml fails `just lint`, and a red test with a warning stub still runs under `just test-one`); smoke tests of the Stop hook (run exactly as settings.json states it, also inside a parent repository and in a worktree) |
 | `lock` | the D-TL-15 behaviour above |
 | `resolve` | `cargo metadata`, then `cargo deny check bans licenses sources` |
 | `sources` | (both tiers) generation from every value source at once, then the static checks against `SOURCES_EXPECT` |
@@ -306,23 +306,8 @@ the tag and pushing are the user's actions.
     protocol below.
 11. The user commits, tags `vX.Y.Z` and pushes.
 
-### Executable files
-
-D-TL-30. `template/.githooks/pre-commit` must be stored as mode 100755, or a project generated on
-Linux or macOS gets a hook git will not run; template CI's Linux rows fail the matrix's
-executable-bit check. Git for Windows has `core.fileMode = false`, so `git add` records 100644
-there. The first commit that adds the file (the repository's first commit) therefore needs one
-extra command after `git add`:
-
-```sh
-git add -A
-git add --chmod=+x template/.githooks/pre-commit
-git ls-files -s template/.githooks/pre-commit   # must start with 100755
-```
-
-Once committed, the mode stays: later `git add` runs keep 100755 (verified with Git 2.52 for
-Windows). The other scripts need no executable bit: settings.json runs the Stop hook as
-`bash "..."`, and the justfile runs `bash test-matrix.sh`.
+No shipped file needs an executable bit: settings.json runs the Stop hook as `bash "..."`, and
+the justfile runs `bash test-matrix.sh`.
 
 ## Adherence protocol
 

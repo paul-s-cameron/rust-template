@@ -135,3 +135,11 @@ without a further ask; the tags and the push stay the user's.
   `plain`, `proprietary` and `off` throughout), and a grep of where each removed thing is named:
   the hook in 12 files, `check` in 11, Prosperity in 14, `conventional` in 11, `dev` in 9.
   Nothing was changed but this file.
+- 2026-11-02, approved as drafted; base df08357 (the plan is 1d60b7d).
+- 2026-11-02, step 2: `.githooks/pre-commit`, the `install-hooks` recipe, the README's `--chmod`
+  step and hook sentence, the `/run-skill-generator` paragraph; the verify skill's step 5 defers
+  to the project's docs; `check_project.py` requires no `.githooks/` and drops the recipe;
+  `test-matrix.sh` loses the hook's bit and smoke checks; maintaining.md loses "Executable
+  files"; the README's quick start, tree, gates table and Known limitations follow. Records:
+  D-TL-30 withdrawn ("No git hook"), D-CC-05, D-CC-09, D-CG-14, D-CG-16, D-CG-17, D-TL-13
+  revised.

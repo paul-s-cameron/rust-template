@@ -211,9 +211,9 @@ design call without outside evidence.
   redirected once to `target/verify.log` after the first build has created target/ (a PowerShell
   5.1 log starting with a `NativeCommandError` block is not a failure); attributes failures by the
   baseline of workflow step 2, and runs the recipes after a failure that baseline recorded on
-  their own, since `just verify` stops there; checks behaviour by following a recorded
-  `.claude/skills/run-<name>/` skill when one exists, after asking the user, and otherwise reports
-  that behaviour was not run; and reports one `Verified:` line, with tests and doctests counted
+  their own, since `just verify` stops there; runs the program only as the project's own docs
+  say and with the user's go-ahead, and otherwise reports that behaviour was not checked by
+  running it; and reports one `Verified:` line, with tests and doctests counted
   separately, which also goes into the commit message after the body and before any trailers.
   On failure it names two false alarms before the agent investigates: a test build failing with
   "only metadata stub found" or missing crates is a `target/` race with rust-analyzer, re-run; a
@@ -230,14 +230,14 @@ design call without outside evidence.
   are not gated by workspace trust [doc: skills], and a skill that has them prompts unless allowed
   [binary]; `Skill(verify)` is allowed anyway, because skipping the prompt for a skill without
   `allowed-tools` is undocumented. A skill in a nested `.claude/skills/` loads only once Claude
-  reads files there [doc: skills], too late for the commit instruction. `/run-skill-generator`
-  records its recipe as a separate `run-<name>` skill and never edits verify/SKILL.md, and the
-  bundled `/verify`, the only skill that writes verify/SKILL.md, is replaced by this one [doc:
-  skills, "Run and verify your app"]. Deviations from the design: the design had a fill-in
-  sentence for the behaviour check, on the premise (from the research) that
-  `/run-skill-generator` writes into verify/SKILL.md; it does not, so a recorded recipe would
-  have left the step saying "no recipe is recorded yet", and an owner TODO inside a skill the
-  model runs before every commit invited it to edit the skill. Reusing a green run follows from
+  reads files there [doc: skills], too late for the commit instruction. The bundled `/verify`,
+  the only skill that writes verify/SKILL.md, is replaced by this one [doc: skills, "Run and
+  verify your app"]. Until v0.2.0 the behaviour step told the agent to follow a `run-<name>`
+  skill that `/run-skill-generator` would record; Nebula never recorded one in a month and wrote
+  its own running guide and launcher instead, so the step now defers to the project's docs
+  [own repositories]. Deviations from the design: the design had a fill-in sentence for the
+  behaviour check, and an owner TODO inside a skill the model runs before every commit invited
+  it to edit the skill. Reusing a green run follows from
   the built-in commit instruction: under `commit_policy = ask` step 8 ran the gate, and the commit
   instruction ran it again with nothing changed. Formatting asks first because `cargo fmt --all`
   rewrites the user's uncommitted work, against AGENTS.md step 2 and the Conduct rule against
@@ -259,19 +259,18 @@ design call without outside evidence.
   description drops "test the project", so a plain request to run the tests does not pull in the
   whole gate. `Skill(verify)` and `Edit(/target/*.log)` in `template/.claude/settings.json.liquid`;
   the step-8 line of `template/CLAUDE.md.liquid`; the redirect line in Commands of
-  `template/AGENTS.md.liquid`; the `/run-skill-generator` note in Getting started of
-  `template/README.md.liquid` (app and bevy). The template repository has its own
+  `template/AGENTS.md.liquid`. The template repository has its own
   `.claude/skills/verify/SKILL.md` using the same mechanism for its maintainer gate.
 - **Enforced by:** Claude Code's built-in commit instructions (Claude only).
   scripts/check_project.py: the skill is byte-identical to its source, names `verify`, has a
   description, has no `allowed-tools`, is model-invocable, runs `just fmt` and `just verify`, and
   every recipe it names exists.
-- **Revisit when:** Claude Code changes the conditions for the `verify` hook-in, or changes where
-  `/run-skill-generator` records recipes.
+- **Revisit when:** Claude Code changes the conditions for the `verify` hook-in.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: reuse of a green run, formatting that asks before touching the user's files, the
   redirect caveats, a behaviour check that follows recorded run skills, and separate test counts;
-  revised 2026-11-02 (v0.2.0): the plan's last step, and the two false alarms.
+  revised 2026-11-02 (v0.2.0): the plan's last step, the two false alarms, and the behaviour
+  step without a recorded run skill.
 
 ## D-CC-06 User-only feature skill
 - **Decision:** Every project ships a `feature` skill with `disable-model-invocation: true`. It asks
@@ -383,9 +382,8 @@ design call without outside evidence.
   `[lints.clippy]` table and clippy.toml at `just lint`; rustfmt.toml at `just fmt` and
   `just fmt-check`; the rust-analyzer LSP plugin after every edit; the `verify` skill before each
   commit that is not docs- or tests-only, and on request;
-  CI running `just verify` on every push (unless `ci = none`). Opt-in additions: a git pre-commit
-  hook running `cargo fmt --all --check`, enabled by `just install-hooks` (D-TL-30), and
-  `stop_hook` (D-CC-08).
+  CI running `just verify` on every push (unless `ci = none`). The one opt-in addition is
+  `stop_hook` (D-CC-08); v0.1.0's opt-in git hook is gone (D-TL-30).
 - **Default / option:** Not an option beyond `stop_hook` and `ci` (D-TL-24).
 - **Why:** CI is the only gate that people and every agent share and cannot skip [judgement]. The
   `verify` skill puts the same check at the commit boundary at no per-turn cost [doc:
@@ -397,14 +395,13 @@ design call without outside evidence.
 - **Alternatives:** An opt-in pre-commit hook running clippy as well (slow hooks get bypassed).
   A Stop gate on by default.
 - **Implemented in:** `template/.github/workflows/ci.yml.liquid` (`just verify`);
-  `template/justfile.liquid` (`verify`, `install-hooks`); `template/.githooks/pre-commit`; the
-  `enabledPlugins` entry in `template/.claude/settings.json.liquid`; the `verify` skill.
+  `template/justfile.liquid` (`verify`); the `enabledPlugins` entry in
+  `template/.claude/settings.json.liquid`; the `verify` skill.
 - **Enforced by:** CI itself. scripts/check_project.py checks that ci.yml runs only recipes that
-  exist; test-matrix.sh checks in the full tier that the pre-commit hook accepts a formatted tree
-  and rejects unformatted code.
+  exist.
 - **Revisit when:** A gate is observed to be skipped or bypassed, or Claude Code adds a cheaper
   per-edit check.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): no git hook.
 
 ## D-CC-10 Plans written by the workflow, not plan mode
 - **Decision:** `plansDirectory` stays unset. Step 3 of the workflow writes the approved plan to

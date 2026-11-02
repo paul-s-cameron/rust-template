@@ -379,8 +379,9 @@ the other paths are files of this repository.
   runs recipes in `powershell.exe -NoLogo -NoProfile -Command`. Recipes stay shell-neutral: one
   program per line, no `&&`, no `$VAR`. Recipes: `default` (the list), `verify`, `fmt`,
   `fmt-check`, `lint`, `test`, `test-one <filter>`, `doc`, `deny`, `audit`, `doctor`, `setup`,
-  `install-hooks`, and `dev` for bevy. xtask is the upgrade path once automation outgrows
-  one-liners; a recipe then calls `cargo xtask`.
+  and `dev` for bevy. xtask is the upgrade path once automation outgrows
+  one-liners; a recipe then calls `cargo xtask`. (`install-hooks` went with the hook in v0.2.0,
+  D-TL-30.)
 - **Default / option:** No option.
 - **Why:** The same recipes behaved identically from PowerShell and Git Bash (verified locally);
   just's default `sh` is missing on Windows, and the `bash` on PowerShell's PATH can be WSL's
@@ -400,7 +401,8 @@ the other paths are files of this repository.
   `.claude/settings.json` asks before `Edit(justfile)`.
 - **Revisit when:** A project needs code generation, packaging or deployment that one-line
   recipes cannot express.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): no
+  `install-hooks`.
 
 ## D-TL-14 The verify recipe
 - **Decision:** The definition-of-done recipe is `just verify`, which runs `fmt-check`, `lint`,
@@ -904,27 +906,29 @@ the other paths are files of this repository.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
   review: the README installs the pinned versions.
 
-## D-TL-30 Opt-in git hook
-- **Decision:** `.githooks/pre-commit` runs `cargo fmt --all --check` and, on failure, prints a
-  hint and exits 1. `just install-hooks` turns it on with `git config core.hooksPath .githooks`.
-  The template stores the hook as mode 100755.
-- **Default / option:** No option; the hook is off until `just install-hooks`.
-- **Why:** Git for Windows runs hooks with its own `sh`, also when committing from PowerShell
-  (verified locally). Hooks are bypassable and slow ones get disabled, so this one only checks
-  formatting; it catches the tests-only and docs-only commits that Claude Code's built-in verify
-  nudge skips. A Windows `git add` records 100644 (`core.fileMode = false`), so the mode needs
-  `git add --chmod=+x` once: at the template repository's first commit (docs/maintaining.md) and
-  in each generated project's first commit (its README).
+## D-TL-30 No git hook
+- **Decision:** No git hook ships. v0.1.0's opt-in `.githooks/pre-commit` (a `cargo fmt --all
+  --check` turned on by `just install-hooks`), the recipe, the README's `git add --chmod=+x`
+  step and the matrix's executable-bit and smoke checks are gone.
+- **Default / option:** No option.
+- **Why:** The hook guarded nothing: the verify skill formats before every commit that Claude
+  Code's commit instructions send through it, and a docs- or tests-only commit touches no Rust.
+  Nebula never ran `just install-hooks` in its first month (its `core.hooksPath` is unset), while
+  every generated project paid for the file, the recipe, a README step that exists only because
+  Git for Windows records mode 100644, and a matrix check for the bit [own repositories]. The
+  v0.1.0 reasoning stands where a project does want one: Git for Windows runs hooks with its own
+  `sh`, also from PowerShell (verified locally), and a fast hook survives where a slow one gets
+  bypassed.
 - **Alternatives:** cargo-husky (no release since 2020). The pre-commit framework (needs Python).
-  lefthook (an extra binary). A hook running all of `just verify`.
-- **Implemented in:** `template/.githooks/pre-commit`; the `install-hooks` recipe in
-  `template/justfile.liquid`; First commit in `template/README.md.liquid`; Executable files in
-  `docs/maintaining.md`.
-- **Enforced by:** `scripts/check_project.py` checks the hook's command. `test-matrix.sh` runs it
-  on build rows: it must pass formatted code and reject unformatted code; on Linux runners the
-  generated hook must be executable.
-- **Revisit when:** A project wants more in the hook, or Git changes how it runs hooks on Windows.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+  lefthook (an extra binary). A hook running all of `just verify`. Keeping the opt-in hook (the
+  v0.1.0 decision).
+- **Implemented in:** Nothing ships. A project that wants the hook writes it in two lines and
+  sets `core.hooksPath`.
+- **Enforced by:** `scripts/check_project.py`: no `.githooks/` in a generated project.
+- **Revisit when:** Claude Code's commit instructions stop running the verify skill, or a project
+  with several committers asks for a shared hook.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): withdrawn, no
+  hook ships.
 
 ## D-TL-31 No release tooling
 - **Decision:** Every project ships `CHANGELOG.md` in Keep a Changelog 1.1.0 form with

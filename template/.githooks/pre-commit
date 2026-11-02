@@ -1,9 +1,0 @@
-#!/bin/sh
-# D-TL-30: an opt-in git hook, enabled by `just install-hooks`. It checks formatting only, so it
-# stays fast and catches the commits that skip `just verify` (docs-only or tests-only changes).
-# Lints and tests are `just verify`'s and CI's job; a slow hook just gets bypassed.
-# Git for Windows runs this with its own sh, also when committing from PowerShell.
-if ! cargo fmt --all --check; then
-    echo "pre-commit: formatting differs; run 'just fmt', stage the result and commit again." >&2
-    exit 1
-fi

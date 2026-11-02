@@ -193,9 +193,7 @@ stay on the pinned toolchain.
          - run: just setup-fmt
    ```
 
-4. `.githooks/pre-commit`: replace `cargo fmt --all --check` with `just fmt-check`, so the date
-   lives only in the justfile.
-5. With `stop_hook = fmt`: in `.claude/settings.json`, change the Stop handler to
+4. With `stop_hook = fmt`: in `.claude/settings.json`, change the Stop handler to
 
    ```json
              { "type": "command", "command": "just", "args": ["fmt"], "timeout": 120, "statusMessage": "just fmt" }
@@ -203,13 +201,13 @@ stay on the pinned toolchain.
 
    With `stop_hook = check`: in `.claude/hooks/stop-check.sh`, replace `cargo fmt --all` with
    `just fmt`.
-6. AGENTS.md, Commands: add
+5. AGENTS.md, Commands: add
 
    ```markdown
    - Format with `just fmt` only: rustfmt.toml has nightly-only options that a plain `cargo fmt` skips.
    ```
 
-7. Editors that format on save: point rust-analyzer's formatter at the nightly. In VS Code's
+6. Editors that format on save: point rust-analyzer's formatter at the nightly. In VS Code's
    settings.json (not tried here):
 
    ```json
@@ -222,8 +220,8 @@ pin. Stable rustfmt prints two warnings per run with this file and leaves existi
 accepts. `rustup toolchain install` may also update rustup itself, which is rustup's
 auto-self-update default.
 
-Checked: verified on an app. `just verify`, `just doctor` and the pre-commit hook passed with
-nightly-2026-06-10; a probe file was regrouped into std, external and crate groups by the nightly
+Checked: verified on an app. `just verify` and `just doctor` passed with nightly-2026-06-10 (the
+pre-commit hook of v0.1.0 too, before it was dropped); a probe file was regrouped into std, external and crate groups by the nightly
 and left ungrouped by stable; the ci.yml and settings.json edits validate against their
 SchemaStore schemas.
 
@@ -1793,7 +1791,7 @@ from the local crate cache, and deleted afterwards.
 | Entry | Project | How |
 |---|---|---|
 | Profiles | app, single | `just verify`, release and profiling builds, binaries run |
-| Nightly import grouping | app, single | `just verify`, `just doctor`, pre-commit hook, regrouping probe; ci.yml and settings.json schema-valid |
+| Nightly import grouping | app, single | `just verify`, `just doctor`, regrouping probe; ci.yml and settings.json schema-valid |
 | `unreachable_pub` off, `expect_used` on, hardened set | app, single | `just verify`; negative probe fired all five lints |
 | Lint names | none | present in Clippy 1.85, 1.96 and 1.99 lint lists (`rust-1.x.0/index.html` on rust-clippy's gh-pages) |
 | Feature sets | app, single; lib, workspace | `--all-features` failed; explicit sets passed `just verify` and `CI=true just lint` |
