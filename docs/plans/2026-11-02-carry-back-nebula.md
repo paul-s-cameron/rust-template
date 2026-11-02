@@ -218,3 +218,10 @@ Each step is one commit, made when you ask (this repository's rule), with `just 
   references without rows, so the plan names them without the `D-` prefix until each exists.
   Deviation: the user asked for the whole plan in one go, so each step is committed without a
   further ask; the tags and the push stay the user's.
+- 2026-11-02, step 2: `verify: fmt-check lint doc deny test`; `--tests` on both nextest lines;
+  `[[bin]] test = false` in both manifests for app and bevy; `debug = "line-tables-only"` for a
+  Bevy project's dependencies; nextest's junit file. `check_project.py` expects each. Records
+  D-TL-14, D-TL-16 and D-TL-28 revised, D-TL-36 new with its index row; the two READMEs' verify
+  comments and customising's typos line follow the order. `just check-decisions` ok (116 rows);
+  `just matrix` (render) PASS, 65 rows in 61 s. Step 1's README status line rides in this
+  commit, as the README also carries step 2's rows.

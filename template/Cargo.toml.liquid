@@ -46,6 +46,15 @@ license-file = "LICENSE.md"
 license = "{{license}}"  # D-TL-32: matches the LICENSE files
 {%- endif %}
 publish = false  # D-TL-31: nothing is published by accident; change it deliberately
+{%- if layout == "single" and kind != "lib" %}
+
+# D-TL-36: `main.rs` only calls the library and holds no tests, so `just test` never builds or
+# links it as a test harness.
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+test = false
+{%- endif %}
 
 {% if layout == "workspace" %}[workspace.dependencies]{% else %}[dependencies]{% endif %}
 {%- if kind == "bevy" %}
@@ -145,6 +154,11 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 3
+# D-TL-28: dependencies keep only line tables of debug info, so panics and backtraces through
+# Bevy and wgpu still name the file and line, but their types and locals are not in the debug
+# files. With full debug info a test build wrote 29 GB of PDBs and its link phase took tens of
+# GB of memory. The project's own crates keep full debug info.
+debug = "line-tables-only"
 
 # D-TL-28: removes expensive debug assertions (bevy#14291).
 [profile.dev.package.wgpu-types]

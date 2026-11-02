@@ -687,7 +687,7 @@ typos:
     typos
 ```
 
-- `verify: fmt-check lint test doc deny typos`; doctor: `typos --version`.
+- `verify: fmt-check lint doc deny typos test`; doctor: `typos --version`.
 - ci.yml `tool:` list: add `typos@1.50.3`. Install locally: `cargo install --locked typos-cli`.
 - A false positive goes in `_typos.toml` at the root:
 

@@ -128,7 +128,7 @@ LICENSE_KEY = {"Prosperity-3.0.0": "license-file"}
 
 BEVY_DEV_FEATURE = ["bevy/dynamic_linking", "bevy/bevy_dev_tools", "bevy/track_location"]
 BEVY_PROFILES = {  # D-TL-28
-    "dev": {"opt-level": 1, "package": {"*": {"opt-level": 3},
+    "dev": {"opt-level": 1, "package": {"*": {"opt-level": 3, "debug": "line-tables-only"},
                                         "wgpu-types": {"debug-assertions": False}}},
     "release": {"codegen-units": 1, "lto": "thin"},
     "ci": {"inherits": "dev", "opt-level": 0, "debug": "line-tables-only", "codegen-units": 4,
@@ -517,6 +517,14 @@ def check_manifests(p):
 
     if p.ws and member is None:
         return
+    # D-TL-36: the binary is declared and never built as a test harness; a library has none.
+    bins = (member if p.ws else root).get("bin", [])
+    if o["kind"] == "lib":
+        p.expect(not bins, "manifest: a library declares no [[bin]] (D-MO-09)")
+    else:
+        p.expect(bins == [{"name": name, "path": "src/main.rs", "test": False}],
+                 f"manifest: [[bin]] must be exactly name = {name!r}, path = \"src/main.rs\", "
+                 "test = false (D-TL-36)")
     if o["kind"] == "bevy":
         bevy = deps.get("bevy")
         if isinstance(bevy, dict) and bevy.get("workspace") is True:
@@ -589,6 +597,8 @@ def check_configs(p):
         p.expect(lookup(nextest, "profile.ci.failure-output") == "immediate-final",
                  'nextest: [profile.ci] failure-output must be "immediate-final" (D-TL-16)')
         p.expect("nextest-version" not in nextest, "nextest: no nextest-version key (D-TL-16)")
+        p.expect(lookup(nextest, "profile.default.junit.path") == "junit.xml",
+                 'nextest: [profile.default.junit] path must be "junit.xml" (D-TL-16)')
         p.expect(lookup(nextest, "profile.ci.slow-timeout")
                  == {"period": "60s", "terminate-after": 5},
                  "nextest: [profile.ci] slow-timeout must end a hung test (D-TL-16, D-TL-24)")
@@ -663,6 +673,11 @@ def check_justfile(p, recipes):
         want = recipe in ("lint", "test", "doc")
         p.expect(bool(has) == want,
                  f"justfile: `{recipe}` {'lacks' if want else 'carries'} {deny_env} (D-TL-12)")
+    p.expect(re.search(r"^verify: fmt-check lint doc deny test$", text, re.M),
+             "justfile: `verify` must run fmt-check lint doc deny test, the tests last (D-TL-14)")
+    for n, line in enumerate(text.splitlines(), 1):
+        if re.match(r"\s+cargo nextest run\b", line) and "--tests" not in line:
+            p.fail(f"justfile:{n}: `cargo nextest run` without --tests (D-TL-36)")
     p.expect("--hide-inclusion-graph" in text,
              "justfile: `deny` must hide cargo-deny's inclusion graphs (D-TL-18)")
     p.expect(not re.search(r"\bRUSTFLAGS\b", text), "justfile: never RUSTFLAGS (D-TL-12)")

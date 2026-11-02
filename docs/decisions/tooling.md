@@ -404,21 +404,27 @@ the other paths are files of this repository.
 
 ## D-TL-14 The verify recipe
 - **Decision:** The definition-of-done recipe is `just verify`, which runs `fmt-check`, `lint`,
-  `test`, `doc` and `deny` in that order. There is no `check` recipe.
+  `doc`, `deny` and `test` in that order: the tests last, because they are the longest step by
+  far, so a format, lint, doc or policy failure shows within a minute instead of after them.
+  There is no `check` recipe.
 - **Default / option:** No option.
 - **Why:** "check" invites `cargo check`, which only proves the code compiles. `verify` matches
   the verify skill that Claude Code's built-in commit instructions run before committing, so the
-  skill, the recipe and CI share one name. `ci` would suggest the recipe is for CI only.
-- **Alternatives:** `just ci`; `just check` (both proposed during research).
-- **Implemented in:** `template/justfile.liquid`; Commands and step 8 in
-  `template/AGENTS.md.liquid`; `.claude/skills/verify/SKILL.md` (payload
+  skill, the recipe and CI share one name. `ci` would suggest the recipe is for CI only. The
+  tests ran third until v0.2.0: in Nebula they were 363 s of a 9-minute gate (68%), so a doc or
+  licence failure surfaced after six minutes of tests (measured, its audit of 2026-10-30).
+- **Alternatives:** `just ci`; `just check` (both proposed during research); the tests before the
+  docs and the policy (the order of v0.1.0).
+- **Implemented in:** `template/justfile.liquid` (`verify: fmt-check lint doc deny test`);
+  Commands and step 8 in `template/AGENTS.md.liquid`; `.claude/skills/verify/SKILL.md` (payload
   `template/.claude/skills/verify/SKILL.md.liquid`), which runs `just fmt` and `just verify`; the
   `verify` job in `template/.github/workflows/ci.yml.liquid`; `template/README.md.liquid`.
-- **Enforced by:** `scripts/check_project.py`: `verify` exists, no `check` recipe exists, no
-  permission rule names `just check`, the verify skill runs `just fmt` and `just verify`. CI runs
-  `just verify` on every push.
+- **Enforced by:** `scripts/check_project.py`: `verify` exists with exactly that dependency line,
+  no `check` recipe exists, no permission rule names `just check`, the verify skill runs
+  `just fmt` and `just verify`. CI runs `just verify` on every push.
 - **Revisit when:** Claude Code renames or drops its verify skill convention.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the tests run
+  last.
 
 ## D-TL-15 Lockfile policy
 - **Decision:** `Cargo.lock` is committed. The justfile passes `--locked` only when `CI` is set:
@@ -456,8 +462,10 @@ the other paths are files of this repository.
   `cargo test --doc --workspace`. `.config/nextest.toml` defines `[profile.ci]` with
   `fail-fast = false`, `failure-output = "immediate-final"` and
   `slow-timeout = { period = "60s", terminate-after = 5 }`, which ends a test still running after
-  five minutes; CI selects it with `NEXTEST_PROFILE=ci`. There is no `nextest-version` key. Every
-  crate ships at least one real test.
+  five minutes; CI selects it with `NEXTEST_PROFILE=ci`, and `[profile.default.junit]` with
+  `path = "junit.xml"`, so every run writes each test's wall time to
+  `target/nextest/default/junit.xml`. There is no `nextest-version` key. Every crate ships at
+  least one real test.
 - **Default / option:** No option. Switching to plain `cargo test` is a post-generation edit.
 - **Why:** nextest runs every test in its own process and reports failures clearly; the developer
   already uses it (nnbuilder, odyssers). It does not run doctests
@@ -468,17 +476,21 @@ the other paths are files of this repository.
   [nextest configuration](https://nexte.st/docs/configuration/). Without `slow-timeout` a hung
   test held a CI runner until the job timeout, which app and lib jobs did not set (D-TL-24); with
   it nextest killed a looping test and failed the run (verified locally, nextest 0.9.137).
-  Doctests and builds rely on the job timeout.
-- **Alternatives:** Plain `cargo test` (less isolation). A `nextest-version` key.
+  Doctests and builds rely on the job timeout. The junit file is how Nebula found that 88% of
+  its test time was one crate's 140 tests, each spinning up the same fixture (its audit of
+  2026-10-30); a per-test time read from a file needs no log parsing
+  ([nextest, JUnit support](https://nexte.st/docs/machine-readable/junit/)).
+- **Alternatives:** Plain `cargo test` (less isolation). A `nextest-version` key. Per-test times
+  parsed from the run's log.
 - **Implemented in:** the `test` and `test-one` recipes in `template/justfile.liquid`;
   `template/.config/nextest.toml`; `env` in `template/.github/workflows/ci.yml.liquid`; the tests
   in `template/src/lib.rs.liquid` and `template/tests/it/main.rs.liquid`.
-- **Enforced by:** `scripts/check_project.py`: the three profile keys, no `nextest-version`,
-  `NEXTEST_PROFILE: ci` in ci.yml. Build rows run `just verify`, which runs nextest and the
-  doctests.
+- **Enforced by:** `scripts/check_project.py`: the three profile keys, the junit path, no
+  `nextest-version`, `NEXTEST_PROFILE: ci` in ci.yml. Build rows run `just verify`, which runs
+  nextest and the doctests.
 - **Revisit when:** nextest runs doctests.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the `slow-timeout`.
+  review: the `slow-timeout`; revised 2026-11-02 (v0.2.0): the junit file.
 
 ## D-TL-17 Test layout
 - **Decision:** Unit tests go inline in `#[cfg(test)] mod tests`; once they dominate a file they
@@ -785,8 +797,9 @@ the other paths are files of this repository.
   on `MinimalPlugins`; `src/main.rs` running `App::new().add_plugins((DefaultPlugins, plugin))`
   and returning `AppExit`; a headless smoke test in `tests/it`; a `dev` feature
   (`bevy/dynamic_linking`, `bevy/bevy_dev_tools`, `bevy/track_location`) outside `default`, run by
-  `just dev`; profiles `dev` opt-level 1, dependencies opt-level 3, `wgpu-types` without debug
-  assertions, `release` with `codegen-units = 1` and thin LTO, and a `ci` profile (no
+  `just dev`; profiles `dev` opt-level 1, dependencies opt-level 3 with
+  `debug = "line-tables-only"`, `wgpu-types` without debug assertions, `release` with
+  `codegen-units = 1` and thin LTO, and a `ci` profile (no
   optimisation, line tables only) that the justfile selects when `CI` is set (`--profile ci`,
   nextest `--cargo-profile ci`); an empty `test_features`; in CI the Linux system libraries
   (`runner.os == 'Linux'` only) and `timeout-minutes: 40` for verify and msrv, replacing the 30
@@ -816,7 +829,12 @@ the other paths are files of this repository.
   [Bevy's Linux dependencies](https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md).
   Verified locally from PowerShell, offline: a generated Bevy project passed `just fmt-check`,
   `just lint`, `just test` and `just doc`, and cargo-deny's bans, licences and sources; the game
-  was never run.
+  was never run. Dependencies with full debug info cost Nebula 29 GB of PDBs per test build
+  (1.2-1.7 GB a binary) and a link phase that took committed memory from 21 to 61 GB with eight
+  linkers at once on a 31 GB machine, which failed `just verify` with "The paging file is too
+  small" (os error 1455); line tables gave 5.2 GB and a +5 GB peak, and panics through Bevy and
+  wgpu still name the file and line (measured 2026-10-30, Nebula issue #142). The project's own
+  crates keep full debug info, so a debugger shows their locals.
 - **Alternatives:** bevy_new_2d's `dev_native` in `default` (relies on the Bevy CLI's release
   handling, which plain cargo ignores). A dynamic-linking sub-option. `bevy_lint` by default
   (dated, 2026-10-02: v0.6.0 supports Bevy 0.18 only, 0.19 works only from its main branch on a
@@ -840,7 +858,8 @@ the other paths are files of this repository.
 - **Revisit when:** Every Bevy minor (release checklist step 3; dated: Bevy 0.20.0-rc.2 was on
   crates.io on 2026-09-28), or when `bevy_lint` releases a version for the pinned Bevy.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the `just dev` ask rule; revised 2026-10-05: the `cargo remove` line.
+  review: the `just dev` ask rule; revised 2026-10-05: the `cargo remove` line; revised
+  2026-11-02 (v0.2.0): line tables for dependencies.
 
 ## D-TL-29 Tool doctor and setup
 - **Decision:** `just doctor` prints the versions of rustc, cargo, just, cargo-nextest and
@@ -1028,3 +1047,29 @@ the other paths are files of this repository.
 - **Enforced by:** Instruction only.
 - **Revisit when:** A project accumulates conventions that no lint checks.
 - **Status:** accepted, template v0.1.0, 2026-10-03.
+
+## D-TL-36 Fewer links in the test build
+- **Decision:** Every binary target the template writes is declared with `test = false` (its
+  `main.rs` holds no tests, D-MO-09), and `just test` and `just test-one` run
+  `cargo nextest run --workspace --tests`, so the test recipes build and link only the targets
+  that hold tests: each library and `tests/it`. Examples and binaries are still compiled and
+  linted by `just lint`'s `--all-targets`. The doctests are unchanged.
+- **Default / option:** No option.
+- **Why:** A binary with no tests is still linked as a test harness, and so is every example,
+  before a test runs. In Nebula that was five thin binaries and eight examples, each a Bevy-sized
+  link, per test run; declaring the binaries `test = false` and passing `--tests` took the test
+  binaries from 25 to 20 and, with D-TL-28's line tables, the test build after a leaf edit from
+  94.5 s to 34.3 s (measured 2026-10-30). `--tests` is cargo's target selection
+  ([cargo test](https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection)),
+  which nextest passes through.
+- **Alternatives:** Merging the library's and `tests/it`'s test binaries (moves tests of private
+  items out of their modules); leaving the binary a harness (it still links).
+- **Implemented in:** `template/Cargo.toml.liquid` (`[[bin]]`, single layout);
+  `template/crates/{{project-name}}/Cargo.toml.liquid` (workspace layout); the `test` and
+  `test-one` recipes in `template/justfile.liquid`.
+- **Enforced by:** `scripts/check_project.py`: the exact `[[bin]]` table for app and bevy and
+  none for lib; every `cargo nextest run` line carries `--tests`. The full tier's `just test-one`
+  stub probe shows the library's tests still run.
+- **Revisit when:** A binary gains tests of its own (it then drops `test = false`), or nextest
+  skips harness-less binaries by itself.
+- **Status:** accepted, template v0.2.0, 2026-11-02.

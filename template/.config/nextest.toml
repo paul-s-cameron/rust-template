@@ -1,3 +1,8 @@
+# D-TL-16: every run writes each test's wall time to target/nextest/default/junit.xml, so a test's
+# cost is read from a file instead of parsed from a log.
+[profile.default.junit]
+path = "junit.xml"
+
 # D-TL-16: CI selects this profile with NEXTEST_PROFILE=ci. There is no nextest-version key: its
 # `recommended` form prints a notice on every run with an older local nextest.
 [profile.ci]

@@ -44,9 +44,11 @@ test_features := "--all-features"
 default:
     @just --list
 
-# D-TL-14, D-WF-05: the definition of done.{% if ci != "none" %} CI runs exactly this recipe.{% endif %}
-# Format check, lints, tests, docs and dependency policy; a change is done when this passes
-verify: fmt-check lint test doc deny
+# D-TL-14, D-WF-05: the definition of done.{% if ci != "none" %} CI runs exactly this recipe.{% endif %} The tests,
+# the longest step by far, run last, so a format, lint, doc or policy failure shows within a
+# minute instead of after them.
+# Format check, lints, docs, dependency policy and tests; a change is done when this passes
+verify: fmt-check lint doc deny test
 
 # Format all code
 fmt:
@@ -67,24 +69,26 @@ lint:
 {%- endif %}
 
 # D-TL-16: nextest does not run doctests, so `cargo test --doc` runs them. D-TL-12: warnings
-# in these builds fail the gate too.
+# in these builds fail the gate too. D-TL-36: `--tests` builds the targets that hold tests (the
+# library and tests/it); without it cargo also compiles and links the examples and the binary,
+# which run no test. `lint` still checks them.
 # Unit, integration and doc tests
 [env("CARGO_BUILD_WARNINGS", "deny")]
 test:
 {%- if kind == "bevy" %}
-    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}} {{nextest_profile}}{% endraw %}
+    cargo nextest run --workspace --tests {% raw %}{{test_features}} {{locked}} {{nextest_profile}}{% endraw %}
     cargo test --doc --workspace {% raw %}{{test_features}} {{locked}} {{cargo_profile}}{% endraw %}
 {%- else %}
-    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}}{% endraw %}
+    cargo nextest run --workspace --tests {% raw %}{{test_features}} {{locked}}{% endraw %}
     cargo test --doc --workspace {% raw %}{{test_features}} {{locked}}{% endraw %}
 {%- endif %}
 
 # Run the tests whose name matches FILTER, e.g. `just test-one greeting`
 test-one filter:
 {%- if kind == "bevy" %}
-    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}} {{nextest_profile}} {{filter}}{% endraw %}
+    cargo nextest run --workspace --tests {% raw %}{{test_features}} {{locked}} {{nextest_profile}} {{filter}}{% endraw %}
 {%- else %}
-    cargo nextest run --workspace {% raw %}{{test_features}} {{locked}} {{filter}}{% endraw %}
+    cargo nextest run --workspace --tests {% raw %}{{test_features}} {{locked}} {{filter}}{% endraw %}
 {%- endif %}
 
 # Build the docs; rustdoc warnings are errors

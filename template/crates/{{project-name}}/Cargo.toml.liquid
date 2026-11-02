@@ -11,6 +11,15 @@ license-file.workspace = true
 license.workspace = true
 {%- endif %}
 publish.workspace = true
+{%- if kind != "lib" %}
+
+# D-TL-36: `main.rs` only calls the library and holds no tests, so `just test` never builds or
+# links it as a test harness.
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+test = false
+{%- endif %}
 
 [dependencies]
 {%- if kind == "bevy" %}

@@ -17,7 +17,7 @@ Claude Code's Bash tool needs it.
 cargo install --locked just@1.58.0 cargo-nextest@0.9.137 cargo-deny@0.19.8
 just setup    # install the Rust toolchain pinned in rust-toolchain.toml
 just doctor   # print the version of every tool the checks need
-just verify   # the definition of done: format, lints, tests, docs, dependency policy
+just verify   # the definition of done: format, lints, docs, dependency policy, tests
 ```
 
 `just` on its own lists every recipe.{% if ci != "none" %} CI runs `just verify` on every push, and
