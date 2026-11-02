@@ -388,8 +388,7 @@ def check_syntax(p):
 
 def check_files(p):
     o, m = p.o, p.member
-    always = [".claude/settings.json", ".claude/skills/verify/SKILL.md",
-              ".claude/skills/feature/SKILL.md", ".config/nextest.toml",
+    always = [".claude/settings.json", ".claude/skills/verify/SKILL.md", ".config/nextest.toml",
               "docs/dev/workflow.md", "docs/dev/rust-conventions.md",
               "docs/decisions/0001-template-baseline.md", ".editorconfig", ".gitattributes",
               ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md", "CHANGELOG.md", "Cargo.toml",
@@ -419,7 +418,8 @@ def check_files(p):
             p.fail(f"{rel}: {'missing' if present else 'present'}, expected "
                    f"{'present' if present else 'absent'} for these options")
     never = (".claude/hooks/fmt-rust.sh", ".mcp.json", "CLAUDE.local.md",
-             ".claude/settings.local.json", ".cargo/config.toml", "LICENSE-PROSPERITY.md")
+             ".claude/settings.local.json", ".cargo/config.toml", "LICENSE-PROSPERITY.md",
+             ".claude/skills/feature")  # D-CC-06
     for rel in never:
         p.expect(not p.exists(rel), f"{rel}: must never be generated")
     for rel, _ in p.files():
@@ -918,7 +918,7 @@ def check_agents(p):
         check_block_comments(p, "CLAUDE.md", claude)
         check_visible_text(p, "CLAUDE.md", claude, skip_first_line=True)
 
-    for skill, model_invocable in (("verify", True), ("feature", False)):
+    for skill, model_invocable in (("verify", True),):
         rel = f".claude/skills/{skill}/SKILL.md"
         md = p.text(rel)
         if md is None:
@@ -942,6 +942,8 @@ def check_agents(p):
         if md is not None:
             check_visible_text(p, rel, md)
     workflow = (p.text("docs/dev/workflow.md", required=False) or "").lower()
+    p.expect("sessions and long work" not in workflow,
+             "docs/dev/workflow.md: no sessions section (D-WF-15)")
     if o["commit_style"] == "conventional":
         p.expect("conventional commits" in workflow,
                  "docs/dev/workflow.md: commit_style = conventional must describe Conventional "

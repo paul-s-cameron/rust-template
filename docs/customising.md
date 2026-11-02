@@ -33,7 +33,7 @@ A generated project keeps four things in agreement, and most edits touch more th
 |---|---|---|
 | Local gate | `justfile` (`just verify`), Cargo.toml `[lints]`, clippy.toml, rustfmt.toml, deny.toml, rust-toolchain.toml | The definition of done (D-WF-05) |
 | CI | `.github/workflows/ci.yml`, `.github/dependabot.yml` | Runs `just verify` with the same tools, pinned (D-TL-24) |
-| Agent instructions | AGENTS.md, CLAUDE.md, docs/dev/, the `verify` and `feature` skills | What agents run and how they work (D-AG-01) |
+| Agent instructions | AGENTS.md, CLAUDE.md, docs/dev/, the `verify` skill | What agents run and how they work (D-AG-01) |
 | Permissions | `.claude/settings.json` | Which commands Claude Code may run without asking (D-CC-02) |
 
 Rules for every entry:

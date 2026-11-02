@@ -58,9 +58,7 @@ from; the shipped files are what holds.
   hook costs every prompt; the reminder stays a documented extra that D-WF-16 can turn on.
 - **Implemented in:** `template/AGENTS.md.liquid` ("How every task runs": the statement rule and
   the tier table with signals and steps); `template/docs/dev/workflow.md.liquid` §1 (typical Rust
-  work per tier, with plan, review and records columns);
-  `template/.claude/skills/feature/SKILL.md.liquid` (states the tier first and drops to T0/T1
-  without a plan file when the goal is small).
+  work per tier, with plan, review and records columns).
 - **Enforced by:** Instruction only. `scripts/check_project.py` checks on every matrix row that
   AGENTS.md has the "How every task runs" section and stays within 150 lines; whether agents state
   the tier is checked by hand in the adherence protocol (D-WF-16).
@@ -172,9 +170,7 @@ from; the shipped files are what holds.
   mode stays a thinking tool. A `plans_dir` option: no real taste dimension.
 - **Implemented in:** `template/AGENTS.md.liquid` (step 3; "Where to look" names docs/plans/ and
   done/); `template/docs/dev/workflow.md.liquid` §2 step 3 and §3 (the template);
-  `template/.claude/skills/feature/SKILL.md.liquid` (writes the plan with today's date, then stops
-  for approval unless plan mode already approved it; records the Base commit; loops per plan
-  step); `template/CLAUDE.md.liquid` (a plan approved on leaving plan mode is saved unchanged and
+  `template/CLAUDE.md.liquid` (a plan approved on leaving plan mode is saved unchanged and
   counts as approved). No docs/plans/ directory is shipped; the first plan creates it.
 - **Enforced by:** Instruction only. `scripts/check_project.py` allows only a fixed set of
   top-level keys in settings.json (`SETTINGS_KEYS`), so a `plansDirectory` key fails the matrix.
@@ -207,9 +203,7 @@ from; the shipped files are what holds.
   codemaps and invariants, not a decision log.
 - **Implemented in:** `template/docs/dev/workflow.md.liquid` §4 (rules and template);
   `template/AGENTS.md.liquid` (step 3, "Where to look", and the Conduct line on superseding ADRs);
-  `template/docs/decisions/0001-template-baseline.md.liquid`;
-  `template/.claude/skills/feature/SKILL.md.liquid` (a T3 choice is recorded in an ADR before
-  planning).
+  `template/docs/decisions/0001-template-baseline.md.liquid`.
 - **Enforced by:** Instruction only for project ADRs. `scripts/check_project.py` checks on every
   matrix row that ADR 0001's `[values]` block records every option value.
 - **Revisit when:** MADR publishes a new major version, or projects show ADRs going unwritten.
@@ -398,7 +392,7 @@ from; the shipped files are what holds.
   (D-CC-11). `/code-review` as the reviewer (the design): wrong diff and no plan.
 - **Implemented in:** `template/AGENTS.md.liquid` steps 4 and 9; `template/docs/dev/workflow.md.liquid`
   §1 (Review column), §2 steps 4 and 9 and the paragraph on plans with several steps, §3 (the Base
-  field); `template/CLAUDE.md.liquid` (the Review line); `template/.claude/skills/feature/SKILL.md.liquid`.
+  field); `template/CLAUDE.md.liquid` (the Review line).
 - **Enforced by:** Instruction only.
 - **Revisit when:** Claude Code's review tooling changes (how `code-review` is invoked, whether it
   can take a plan, built-in review agents), or reviews in practice keep producing noise.
@@ -592,8 +586,7 @@ from; the shipped files are what holds.
 - **Implemented in:** `template/cargo-generate.toml` (`branch_model`); `template/pre.rhai`;
   `template/AGENTS.md.liquid` (steps 2, 4 and 10); `template/docs/dev/workflow.md.liquid` (§1
   Branches; §2 steps 2, 4, 5 and 10); `template/.github/workflows/ci.yml.liquid` (`push:` with no
-  filter); `template/.claude/skills/feature/SKILL.md.liquid` (branch-neutral: prepare the branch
-  as step 4 says); the `git switch dev` allow rule for `dev`, and the `git switch main`,
+  filter); the `git switch dev` allow rule for `dev`, and the `git switch main`,
   `git switch master` and `git switch exp/*` allow rules for `trunk`, in
   `template/.claude/settings.json.liquid` (D-CC-02).
 - **Enforced by:** Instruction only for agent behaviour. `scripts/check_project.py` checks on
@@ -677,32 +670,30 @@ from; the shipped files are what holds.
   a failure cause.
 - **Status:** accepted, template v0.1.0, 2026-10-03.
 
-## D-WF-15 Session hygiene
-- **Decision:** One task per session where possible, with the context cleared between unrelated
-  tasks. After being corrected twice on the same point, the agent summarises and suggests
-  restarting from the plan file. Multi-session work lives in the plan's Progress section and in
-  commits, not in conversation memory. After each model upgrade, AGENTS.md and workflow.md are
-  pruned of rules that worked around older models (in Claude Code with `/doctor prompt-audit`).
-  CLAUDE.md lists what to keep when compacting: the tier, the plan path and current step, the
-  files changed, failing test names and the last `just verify` result.
-- **Default / option:** Always on; no option.
-- **Why:** Anthropic's guide: the context window fills fast and performance degrades as it fills;
-  after more than two corrections on the same issue the context is cluttered with failed
-  approaches, and a fresh session with a better prompt usually does better; compaction can be
-  steered from CLAUDE.md ([best practices](https://code.claude.com/docs/en/best-practices)).
-  `/doctor prompt-audit` looks for instructions written for older models, references to missing
-  files or commands, and contradictions (Claude Code v2.1.283 or later,
-  [memory](https://code.claude.com/docs/en/memory)). The developer's instruction files grew from
-  failures and were pruned when rules went stale [own repos].
-- **Alternatives:** Auto memory as the carrier of state between sessions: machine-local and per
-  user (D-AG-08). Long sessions holding many tasks: context pollution.
-- **Implemented in:** `template/docs/dev/workflow.md.liquid` §9; `template/CLAUDE.md.liquid` (the
-  compaction line); `template/.claude/skills/feature/SKILL.md.liquid` (update Progress after each
-  plan step).
-- **Enforced by:** Instruction only.
-- **Revisit when:** Claude Code changes compaction or context limits substantially, or
-  `/doctor prompt-audit` is renamed or removed.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+## D-WF-15 No sessions section
+- **Decision:** workflow.md has no section on sessions and context. What lasts of v0.1.0's §9
+  lives elsewhere: multi-session work lives in the plan's Progress section and in commits, not in
+  conversation memory (D-WF-03), and CLAUDE.md lists what to keep when compacting (the tier, the
+  plan path and current step, the files changed, failing test names and the last `just verify`
+  result). The rest of §9 (one task per session, restart from the plan after two corrections,
+  prune the instruction files after model upgrades with `/doctor prompt-audit`) is gone.
+- **Default / option:** No option.
+- **Why:** Nothing in §9 changed what an agent did in Nebula's first month: sessions held one
+  task each because the user ran them so, restarts came from compaction, and no rule was pruned
+  by `/doctor prompt-audit`; the section cost a read before every T2 task and said nothing a plan
+  or its Progress doesn't [own repositories]. Anthropic's guidance on context (the window fills
+  fast and a fresh session beats a cluttered one,
+  [best practices](https://code.claude.com/docs/en/best-practices)) stays true and is the user's
+  practice, not an instruction the agent follows.
+- **Alternatives:** Keeping §9 (the v0.1.0 decision); folding it into AGENTS.md (against the
+  budget, D-AG-02). Auto memory as session state: machine-local and per user (D-AG-08).
+- **Implemented in:** `template/CLAUDE.md.liquid` (the compaction line); nothing else ships.
+- **Enforced by:** `scripts/check_project.py`: workflow.md has no "Sessions and long work"
+  section.
+- **Revisit when:** The adherence log shows agents holding several tasks in one session or
+  relying on conversation memory across sessions.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): withdrawn, the
+  section is gone.
 
 ## D-WF-16 Adherence check
 - **Decision:** Whether agents follow the generated workflow is checked by hand, after the first

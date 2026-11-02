@@ -185,7 +185,7 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
 - **Implemented in:** `template/AGENTS.md.liquid` (`## Where to look`, and the Modules line in
   `## Rust`); `template/docs/dev/workflow.md.liquid` (rendered for `branch_model`, `commit_style`
   and `ci`); `template/docs/dev/rust-conventions.md` (copied verbatim, so nothing in it depends on
-  an option); the `feature` skill reads workflow.md first (D-CC-06).
+  an option).
 - **Enforced by:** Instruction only. The adherence protocol in docs/maintaining.md checks by hand
   that a T2 task reads workflow.md.
 - **Revisit when:** Path-scoped rules also trigger on shell commands, or the adherence log shows the
@@ -266,8 +266,7 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   the user-level file of D-AG-09 [judgement].
 - **Alternatives:** Instructions written in the developer's first person.
 - **Implemented in:** `template/AGENTS.md.liquid`, `template/CLAUDE.md.liquid`,
-  `template/docs/dev/workflow.md.liquid`, `template/.claude/skills/verify/SKILL.md.liquid`,
-  `template/.claude/skills/feature/SKILL.md.liquid`.
+  `template/docs/dev/workflow.md.liquid`, `template/.claude/skills/verify/SKILL.md.liquid`.
 - **Enforced by:** Instruction only (review); no check.
 - **Revisit when:** The template is shared with other people, to confirm the wording still fits.
 - **Status:** accepted, template v0.1.0, 2026-10-03.

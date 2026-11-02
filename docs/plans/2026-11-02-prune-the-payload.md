@@ -142,4 +142,10 @@ without a further ask; the tags and the push stay the user's.
   `test-matrix.sh` loses the hook's bit and smoke checks; maintaining.md loses "Executable
   files"; the README's quick start, tree, gates table and Known limitations follow. Records:
   D-TL-30 withdrawn ("No git hook"), D-CC-05, D-CC-09, D-CG-14, D-CG-16, D-CG-17, D-TL-13
-  revised.
+  revised. `just matrix` (render) PASS, 65 rows. **Mistake:** committed (33b30aa) with
+  `just check-decisions` red, which I misread as green: D-CC-09's index row still named
+  `.githooks/pre-commit` in Files. Fixed in step 3's commit.
+- 2026-11-02, step 3: the `feature` skill, CLAUDE.md's `/feature` line and workflow.md §9 are
+  gone; `check_project.py` requires no `.claude/skills/feature` and no sessions section;
+  D-CC-06 ("No feature skill") and D-WF-15 ("No sessions section") withdrawn; D-WF-01, D-WF-03,
+  D-WF-04, D-WF-08, D-WF-12, D-CC-10, D-AG-06, D-AG-10 lose the skill from Implemented-in.

@@ -2,7 +2,7 @@
 
 This area covers what a generated project ships for Claude Code under `.claude/`: the shared
 `settings.json` (permissions, the optional Stop hook, the worktree base, the rust-analyzer plugin),
-the `verify` and `feature` skills, the Stop-hook script, and the gitignore lines for personal Claude
+the `verify` skill, the Stop-hook script, and the gitignore lines for personal Claude
 files, together with the gates they add up to. The instruction files themselves are recorded in
 [agent-files.md](agent-files.md). Strict JSON and skills cannot carry ID comments, so the index's
 Files column lists them (D-DL-03); the Liquid source of `settings.json` keeps its IDs in
@@ -272,29 +272,29 @@ design call without outside evidence.
   revised 2026-11-02 (v0.2.0): the plan's last step, the two false alarms, and the behaviour
   step without a recorded run skill.
 
-## D-CC-06 User-only feature skill
-- **Decision:** Every project ships a `feature` skill with `disable-model-invocation: true`. It asks
-  for the goal if none was given, reads `docs/dev/workflow.md`, states the tier, offers options and
-  an ADR for T3, writes the dated plan file and stops for approval (unless plan mode already
-  approved it); then it prepares the branch and records the Base commit as step 4 says, runs
-  steps 5-8 and 10 for each plan step, step 9 once before the last plan step's commit, then step
-  11, updating the plan's Progress section after each plan step.
-- **Default / option:** Not an option.
-- **Why:** A user-only skill costs no context until the user types `/feature` [doc:
-  [skills](https://code.claude.com/docs/en/skills)]; a prompt typed again and again to start a task
-  is what a user-invocable skill is for [doc: [features overview](https://code.claude.com/docs/en/features-overview)].
-  The procedure stays in workflow.md, its one source. The name `plan` would collide with the
-  built-in `/plan`.
-- **Alternatives:** The full procedure inside the skill (duplicates workflow.md). A model-invocable
-  workflow skill (D-CC-07).
-- **Implemented in:** `template/.claude/skills/feature/SKILL.md.liquid`, copied verbatim and neutral
-  about the branch model; the T2/T3 line of `template/CLAUDE.md.liquid`.
-- **Enforced by:** scripts/check_project.py: the skill is byte-identical to its source, is not
-  model-invocable and has no `allowed-tools`.
-- **Revisit when:** The adherence log shows T2 work starting without a plan even when `/feature` is
-  used.
+## D-CC-06 No feature skill
+- **Decision:** No `feature` skill ships. v0.1.0's user-only `/feature <goal>` (ask for the goal,
+  read workflow.md, state the tier, write the plan, stop, then loop the steps) restated
+  docs/dev/workflow.md, which is the entry point: T2/T3 work starts by reading it, as AGENTS.md
+  step 3 and CLAUDE.md say, and in Claude Code a plan approved on leaving plan mode is saved and
+  counts as step 3's approval (D-CC-10).
+- **Default / option:** No option.
+- **Why:** In Nebula's first month no task started with `/feature`: every T2 began from the
+  workflow read directly or in plan mode, while the skill's loop duplicated workflow.md §2's
+  plan paragraph and had to be kept in step at every change to it (three edits in v0.2.0 alone)
+  [own repositories]. A user-only skill costs no context until typed
+  ([skills](https://code.claude.com/docs/en/skills)), so what is saved is maintenance and one
+  more file, not tokens.
+- **Alternatives:** Keeping the skill (the v0.1.0 decision: a prompt typed again and again is
+  what a user-invocable skill is for). A model-invocable workflow skill (D-CC-07).
+- **Implemented in:** Nothing ships. The T2/T3 line of `template/CLAUDE.md.liquid` names
+  workflow.md and plan mode.
+- **Enforced by:** scripts/check_project.py: `.claude/skills/` holds `verify` alone.
+- **Revisit when:** A repeated prompt to start T2 work appears in practice; a skill holding that
+  text is then the v0.1.0 reasoning again.
 - **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-10-03 after the pre-release
-  review: the per-plan-step loop, the Base commit and plan-mode approval (D-WF-03).
+  review: the per-plan-step loop, the Base commit and plan-mode approval (D-WF-03); revised
+  2026-11-02 (v0.2.0): withdrawn, no skill ships.
 
 ## D-CC-07 No workflow skill or prompt reminder hook
 - **Decision:** Projects ship no model-invocable workflow skill and no UserPromptSubmit hook that
@@ -420,8 +420,7 @@ design call without outside evidence.
 - **Alternatives:** A `plans_in_repo` or `plans_dir` option that sets `plansDirectory` (proposed by
   two researchers).
 - **Implemented in:** Step 3 of `template/AGENTS.md.liquid`; section 3 of
-  `template/docs/dev/workflow.md.liquid`; the plan-mode line of `template/CLAUDE.md.liquid`; the
-  `feature` skill.
+  `template/docs/dev/workflow.md.liquid`; the plan-mode line of `template/CLAUDE.md.liquid`.
 - **Enforced by:** scripts/check_project.py rejects a `plansDirectory` key (allowed-key set). Where
   plans are written is instruction only.
 - **Revisit when:** Plan mode can write to a chosen file name.

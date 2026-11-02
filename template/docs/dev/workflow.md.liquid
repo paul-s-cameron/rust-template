@@ -2,7 +2,7 @@
 <!-- The detail behind "How every task runs" in AGENTS.md (D-AG-06), rendered for the kind,
 branch_model, commit_policy, commit_style and ci options. Decision records: rust-template D-WF-01,
 D-WF-02, D-WF-03, D-WF-04, D-WF-05, D-WF-06, D-WF-07, D-WF-08, D-WF-09, D-WF-10, D-WF-11, D-WF-12,
-D-WF-13, D-WF-14, D-WF-15, D-WF-17, D-CG-14. -->
+D-WF-13, D-WF-14, D-WF-17, D-CG-14. -->
 
 AGENTS.md is binding; this file explains each step and holds the templates. Read it before any
 T2/T3 task. It applies to people and agents alike.
@@ -379,14 +379,3 @@ MSRV. That is part of the approved bump, not a separate MSRV change.
 Before pasting more than a few lines from another project, check that its licence is compatible,
 keep its copyright notice, and record the source and licence in a comment and in the commit body.
 Ask when unsure. cargo-deny checks dependency licences but cannot see copied code.
-
-## 9. Sessions and long work
-<!-- D-WF-15 -->
-
-- One task per session where possible; clear the context between unrelated tasks.
-- After being corrected twice on the same point, the context is cluttered: summarise, and suggest
-  restarting from the plan file.
-- Multi-session work lives in the plan's Progress section and in
-  {% if commit_policy == "never" %}the working tree{% else %}commits{% endif %}, not in conversation memory.
-- After each model upgrade, prune AGENTS.md and this file: rules that worked around older models
-  become noise (Claude Code: `/doctor prompt-audit`).
