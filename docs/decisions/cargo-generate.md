@@ -2,7 +2,7 @@
 
 This area covers how the template is built, rendered and tested as a cargo-generate template: the
 repository layout, the option machinery (prompts, conditional placeholders, the Rhai hooks and the
-preset table), Liquid rendering, the rendered lockfile, git, personal defaults, versioning, the
+preset table), Liquid rendering, the lockfile, git, personal defaults, versioning, the
 update path, the test matrix, template CI and the maintainer's own agent setup. It concerns the
 template repository; a generated project sees only the results. Paths below are template
 repository paths (`template/` is the payload). In **Why**, [verified] means run on the
@@ -297,8 +297,9 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   `--locked` handles both cases.
 - **Alternatives:** A `just setup` step that writes the lock, easily forgotten; `system::command`
   in `post.rhai`; no lock for any kind.
-- **Implemented in:** `template/Cargo.lock.liquid`; `template/cargo-generate.toml`.
-- **Enforced by:** `scripts/check_project.py` (lock format 4 with exactly the project's package;
+- **Implemented in:** `template/Cargo.lock.liquid` (removed in v0.2.0) and
+  `template/cargo-generate.toml`.
+- **Enforced by:** Until v0.2.0, `scripts/check_project.py` (lock format 4 with exactly the project's package;
   absent for bevy); every build row compares the lock before and after `just verify` byte for
   byte; lock rows `l01`, `l02` and resolve row `r01` (D-TL-15).
 - **Revisit when:** A kind becomes dependency-free again, so a rendered lock is exact for it.
@@ -477,7 +478,7 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   are between two options or within one file. In the full tier each build row runs the generated
   project's own `just verify`, so the gate tested is the gate shipped (the spec listed the recipes
   separately); reports `cargo deny check advisories` without failing on it, since advisories change
-  without commits (D-TL-18); checks the rendered lock is unchanged; runs negative probes (a module
+  without commits (D-TL-18); checks a lock exists after the build; runs negative probes (a module
   in the other style must fail naming the lint, dead code must fail `just lint`, a broken
   intra-doc link must fail `just doc`, a misspelled lint name must fail `just lint`, and a red test
   with a warning stub must still run under `just test-one`); and smoke-tests the Stop hook exactly

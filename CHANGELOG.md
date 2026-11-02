@@ -51,8 +51,8 @@ What a generated project learned from Nebula's first month
 - Every binary the template writes is declared `test = false`, and the nextest lines pass
   `--tests`, so `just test` links only the targets that hold tests (D-TL-36).
 - A Bevy project's dependencies carry line tables only (`debug = "line-tables-only"`), which cut
-  Nebula's test-build debug files from 29 GB to 5 GB and ended its link-time out-of-memory
-  failures (D-TL-28).
+  Nebula's test-build debug files from 29 GB to 5 GB and its link-time memory peak from +40 GB
+  to +5 GB (D-TL-28).
 
 ### Removed
 

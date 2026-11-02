@@ -10,7 +10,7 @@ TODO(owner): one to three sentences on what this project is and who it is for.
 
 ## Commands
 <!-- D-TL-13, D-TL-14, D-WF-05 -->
-- `just verify` is the definition of done: format check, clippy with warnings denied, nextest and doctests, rustdoc with warnings denied, cargo-deny.{% if ci != "none" %} CI runs the same recipe.{% endif %}
+- `just verify` is the definition of done: format check, clippy with warnings denied, rustdoc with warnings denied, cargo-deny, then nextest and doctests, the longest step last.{% if ci != "none" %} CI runs the same recipe.{% endif %}
 - While iterating: `just fmt`, `just lint`, `just test`, `just test-one <filter>`, `just doc`. `just doctor` prints the tool versions.
 - Narrow first: `cargo nextest run -p <crate> <filter>`; widen when a change crosses crates.
 - Run one cargo command at a time. Don't build `--release` or run `cargo clean` unless asked.
@@ -20,7 +20,7 @@ TODO(owner): one to three sentences on what this project is and who it is for.
 {%- endif %}
 
 ## How every task runs
-<!-- D-WF-01, D-WF-02, D-WF-03, D-WF-08, D-WF-09, D-WF-10, D-WF-11, D-WF-12, D-WF-13, D-CG-14 -->
+<!-- D-WF-01, D-WF-02, D-WF-03, D-WF-08, D-WF-09, D-WF-10, D-WF-11, D-WF-12, D-WF-13, D-WF-19, D-CG-14 -->
 Before any task that changes the repository, state its tier in one line, for example "T1: fix the off-by-one in `parse_header`". Any T3 signal makes it T3; otherwise take T0 if all its signals fit, else T1 if all its signals fit, else T2. When unsure between two tiers, take the higher.
 
 | Tier | Signals | Steps |
@@ -31,7 +31,7 @@ Before any task that changes the repository, state its tier in one line, for exa
 | T3 architecture | crate layout, a data format other programs read or a breaking change to a saved or shared format, breaking API, cross-cutting refactor | all; step 3 adds options and an ADR |
 
 1. Intake: restate the goal and your assumptions. Ask (at most three questions, batched) only when readings lead to materially different work, an action is irreversible, or a recorded decision would change; otherwise state the assumption and proceed.
-2. Orient: run `git status`; if it fails, says there are no commits yet or shows the whole project untracked, stop and ask the user to make the first commit (README.md, First commit) before you branch, edit or commit. Leave changes that aren't yours alone.{% if branch_model == "dev" %} Before editing anything, be on `dev` (create it from the default branch if it doesn't exist); if uncommitted changes block the switch or aren't yours, stop and ask, and never stash or discard them.{% elsif branch_model == "trunk" %} Before editing anything, be on the task's branch: the default branch, or the `exp/<slug>` branch of an experiment the task continues (the user says so, or the task belongs to an unfinished plan whose Branch field names it; ask when unsure); if uncommitted changes block the switch or aren't yours, stop and ask, and never stash or discard them.{% endif %} Read the code you will touch and the ADRs for its area. For T1-T3, note which checks already fail by running each recipe of `just verify` on its own (`just fmt-check`, `lint`, `test`, `doc`, `deny`; `just verify` stops at the first failure); T0 reads the file and records no baseline.
+2. Orient: run `git status`; if it fails, says there are no commits yet or shows the whole project untracked, stop and ask the user to make the first commit (README.md, First commit) before you branch, edit or commit. Leave changes that aren't yours alone.{% if branch_model == "dev" %} Before editing anything, be on `dev` (create it from the default branch if it doesn't exist); if uncommitted changes block the switch or aren't yours, stop and ask, and never stash or discard them.{% elsif branch_model == "trunk" %} Before editing anything, be on the task's branch: the default branch, or the `exp/<slug>` branch of an experiment the task continues (the user says so, or the task belongs to an unfinished plan whose Branch field names it; ask when unsure); if uncommitted changes block the switch or aren't yours, stop and ask, and never stash or discard them.{% endif %} Read the code you will touch and the ADRs for its area. For T1-T3, note which checks already fail by running each recipe of `just verify` on its own (`just fmt-check`, `lint`, `doc`, `deny`, `test`; `just verify` stops at the first failure); T0 reads the file and records no baseline.
 3. Plan: T1, 3-6 lines in chat. T2/T3, a plan file `docs/plans/YYYY-MM-DD-<slug>.md` (template in docs/dev/workflow.md), then stop until the user approves it. T3 first offers 2-3 options and records the user's choice in an ADR.
 4. Prepare: {% if branch_model == "feature" %}create a `feat/<slug>` branch from the current branch.{% elsif branch_model == "dev" %}switch to the `dev` branch, creating it from the default branch if it doesn't exist.{% elsif branch_model == "trunk" %}be on the plan's branch. An experiment (work whose outcome is uncertain and may be dropped) has `exp/<slug>` in its plan's Branch field, so the user approves it with the plan; {% if commit_policy == "never" %}make that branch from the default branch.{% else %}commit the approved plan on the default branch as step 10 says, then make the branch from that commit.{% endif %} Make other branches only when the user asks.{% endif %} Record the base commit (`git rev-parse HEAD` before the first change) in the plan.
 5. Red: for new behaviour or a bug fix, first write a test and see it fail for the expected reason. Skip this for docs, config and pure refactors.
@@ -77,7 +77,7 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - When a mistake recurs or something behaves surprisingly, propose a one-line entry for Gotchas below; the user decides.
 
 ## Rust
-<!-- D-MO-01, D-MO-03, D-MO-04, D-MO-07, D-MO-09, D-TL-04, D-TL-07, D-TL-10, D-WF-06 -->
+<!-- D-MO-01, D-MO-03, D-MO-04, D-MO-07, D-MO-09, D-MO-14, D-TL-04, D-TL-07, D-TL-10, D-TL-38, D-WF-06, D-WF-18 -->
 - Errors: libraries return typed errors (thiserror) that carry what a caller needs to act on; binaries use anyhow with `.context(...)` at each layer, and only a binary's edge turns an error into a string (`e.to_string()`); nothing discards the cause (`map_err(|_| ...)`). {% if kind == "lib" %}thiserror is a dependency already; the binaries that use this library bring anyhow{% else %}Both are dependencies already{% endif %}. Panic only for bugs; an `expect` message says why failure is impossible, "because <who> guaranteed <what>", and when no one did, the `Err` is handled. A fallback (`unwrap_or(0)`) in a computation that carries an invariant hides a bug: `expect` the precondition or make the lookup infallible.
 {%- if module_style == "self_named" %}
 - Module files: a module with children is `foo.rs` plus `foo/`, never `foo/mod.rs` (clippy `mod_module_files`). To convert one, `git mv foo/mod.rs foo.rs` (rust-analyzer assist `move_from_mod_rs`).
@@ -96,7 +96,7 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - Across a boundary (the wire, a save{% if kind == "bevy" %}, the GPU{% endif %}): a value that crosses it (an index, count or id) has a fixed-width type at its source, so `usize` never reaches a `Serialize` type or an `as u32`. A mirror of a domain type lives beside the mirror with exactly one `From` each way, and its `as f32` precision argument is stated once, in its doc.
 - One copy: before writing a generator, lattice, hash, recorder, parser or geometry helper, search the workspace; a second copy moves to {% if layout == "workspace" %}the lowest crate both users depend on{% else %}one module both users import{% endif %}, in the same change.
 - Functions: a numbered comment or an `info_span!` inside a function names the function it should be, so extract it before adding the next step. A new or edited function over 100 lines is named in the report with why it stays whole.
-- {% if kind != "lib" %}Environment and logs: a binary reads its environment in one function that returns a `Result` and nowhere else; a value it cannot parse stops the program instead of becoming a default. {% else %}Logs: {% endif %}Library code logs with `tracing`; `eprintln!` only in `main.rs` before the subscriber exists and in CLI examples, and one crate's feature never makes another print. Timings and counters live in a stats struct or a sink the caller passes, never in fields of the thing measured.
+- {% if kind != "lib" %}Environment and logs: a binary reads its environment in one function that returns a `Result` and nowhere else; a value it cannot parse stops the program instead of becoming a default. {% else %}Logs: {% endif %}Library code logs with `tracing` (a dependency decision when first needed), never `println!`; `eprintln!` only in `main.rs` before the subscriber exists and in CLI examples, and one crate's feature never makes another print. Timings and counters live in a stats struct or a sink the caller passes, never in fields of the thing measured.
 - `#[cfg]` and features switch whole modules{% if kind == "bevy" %} or `add_plugins` calls{% endif %}, never a lone `use` line.
 {%- if layout == "workspace" %}
 - Lints live only in `[workspace.lints]`. A per-crate delta is a crate-root `#![expect(lint, reason = "...")]` (or `deny`), repeated in that crate's examples, tests and benches, which are separate crate roots.
@@ -112,12 +112,12 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - Size a run to its kind of check: an invariant or a relation holds in any state and runs a short one, a mechanism a few time constants, a calibration the production run. The test's comment cites the re-measured margin.
 - A headless test never sleeps, reads `Instant` or opens a socket: work meant for threads finishes inside the step, clocks are injected and deadlines count ticks. A performance figure is a bench or a report, not a test.
 {%- if kind == "bevy" and layout == "workspace" %}
-- Every crate whose tests step the engine names the same `bevy` features in its `[dev-dependencies]` (`multi_threaded` among them), so a test behaves the same alone and in the workspace, where another crate's features are unified in; `just test` runs such a crate on its own as well.
+- Every crate whose tests step the engine names the same `bevy` features in its `[dev-dependencies]` (`multi_threaded` among them), so a test behaves the same alone and in the workspace, where another crate's features are unified in; such a crate also gets its own `cargo nextest run -p <crate>` line in `just test`.
 {%- endif %}
 - Scratch directories live under `CARGO_TARGET_TMPDIR` (`temp_dir()` in unit tests, which lack it), carry the process id, and are removed by a guard, not by the test's last line.
-- {% if kind != "lib" %}The app a test analyses is the app the binary runs, taken from the crate{% if kind == "bevy" %} (`app()`){% endif %}, never assembled again in the test. {% endif %}Scaffolding and test surfaces are defined once, in a `#[cfg(test)]` module or beside what they test, never copied per file.
+- {% if kind != "lib" %}The app a test analyses is the app the binary runs, built by the crate's own constructor, never assembled again in the test. {% endif %}Scaffolding and test surfaces are defined once, in a `#[cfg(test)]` module or beside what they test, never copied per file.
 - When `mod tests` is half the file, the next change first moves it to `tests.rs`, in a {% if commit_policy == "never" %}change{% else %}commit{% endif %} of its own.
-- Every test is reachable by `just test`: no tests in examples without `test = true`; a tuning report is a program's subcommand, never an `#[ignore]`d test.
+- Every test is reachable by `just test`: no tests in examples without `test = true`; a tuning report is a command, never an `#[ignore]`d test.
 {%- if kind == "bevy" %}
 
 ## Bevy
@@ -137,7 +137,7 @@ Stop, say why and re-tier when more files are involved than expected, a new depe
 - Never: hand-edit generated files (`Cargo.lock`, `@generated` files, snapshots), regenerate and review them instead; read, print or commit secrets; force-push or rewrite pushed history; skip git hooks.
 
 ## Where to look
-<!-- D-AG-06, D-AG-08, D-WF-04 -->
+<!-- D-AG-06, D-AG-08, D-WF-04, D-WF-19 -->
 - docs/dev/workflow.md: tier examples, step detail, plan and ADR templates, review, commit messages. Read it before any T2/T3 task.
 - docs/dev/rust-conventions.md: errors, API, docs, tests, dependencies, modules, crates. Read it before adding a module folder, crate or dependency.
 - docs/decisions/: ADRs; 0001 records the template options. Read the ADRs for an area before changing its design.

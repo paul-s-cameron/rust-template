@@ -48,7 +48,8 @@ AREAS = {  # section 4.1: one record file per area code
     "AG": "agent-files.md", "CC": "claude-config.md", "WF": "workflow.md", "TL": "tooling.md",
     "MO": "modules.md", "CG": "cargo-generate.md", "DL": "docs.md",
 }
-DERIVED = {"missing_docs", "rust_version", "msrv_job", "template_version"}  # set by pre.rhai
+DERIVED = {"missing_docs", "rust_version", "msrv_job", "template_version",
+           "template_repo"}  # set by pre.rhai
 ID = re.compile(r"\bD-([A-Z]{2})-(\d{2})\b")
 ID_CELL = re.compile(r"\[(D-[A-Z]{2}-\d{2})\]\(docs/decisions/([\w.-]+\.md)#([\w-]+)\)")
 SKIP_DIRS = {".git", "preview", "target", "__pycache__", "node_modules"}

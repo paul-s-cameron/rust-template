@@ -40,7 +40,7 @@ OPTIONS = ("kind", "layout", "module_style", "lint_profile", "unsafe_policy", "l
            "commit_policy", "commit_style", "branch_model", "ci", "stop_hook", "rust_toolchain")
 BUILTINS = ("project-name", "crate_name", "crate_type", "authors", "username", "os-arch",
             "is_init", "within_cargo_project")
-DERIVED = ("missing_docs", "rust_version", "msrv_job", "template_version")
+DERIVED = ("missing_docs", "rust_version", "msrv_job", "template_version", "template_repo")
 HOOK_FILES = {"init.rhai", "pre.rhai", "post.rhai", "cargo-generate.toml", ".genignore"}
 SKIP_DIRS = {"target", ".git"}
 MOVED_TO_MEMBER = ("src", "tests", "benches", "examples", "build.rs")  # D-CG-10

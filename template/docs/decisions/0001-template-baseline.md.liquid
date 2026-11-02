@@ -36,11 +36,16 @@ the template's preset for the kind.
 We adopt the template baseline as configured above, together with the decisions that are not
 options: the agent files and the tiered workflow (D-AG-*, D-WF-*), the Claude Code settings and
 skills (D-CC-*), lints, toolchain, `just verify` and CI (D-TL-*), and the module and crate rules
-(D-MO-*). Each ID has a detail record in the rust-template repository, in
-`docs/decisions/<area>.md` (AG agent-files, CC claude-config, WF workflow, TL tooling, MO modules,
-CG cargo-generate, DL docs), anchored by ID; the README there indexes them all. Until the template
-is hosted, read them in a local checkout of it, such as the one the cargo-generate favorite `rust`
-in `~/.cargo/cargo-generate.toml` points to.
+(D-MO-*). Each ID has a detail record in the rust-template repository at the version this project
+was generated from, in `docs/decisions/<area>.md`, anchored by the ID's lower-case form:
+[agent-files]({{template_repo}}/blob/v{{template_version}}/docs/decisions/agent-files.md) (AG),
+[claude-config]({{template_repo}}/blob/v{{template_version}}/docs/decisions/claude-config.md) (CC),
+[workflow]({{template_repo}}/blob/v{{template_version}}/docs/decisions/workflow.md) (WF),
+[tooling]({{template_repo}}/blob/v{{template_version}}/docs/decisions/tooling.md) (TL),
+[modules]({{template_repo}}/blob/v{{template_version}}/docs/decisions/modules.md) (MO),
+[cargo-generate]({{template_repo}}/blob/v{{template_version}}/docs/decisions/cargo-generate.md) (CG)
+and [docs]({{template_repo}}/blob/v{{template_version}}/docs/decisions/docs.md) (DL); the README
+there indexes them all.
 
 ## Consequences
 - Changing a baseline decision takes a new ADR that supersedes that part of this one, for example

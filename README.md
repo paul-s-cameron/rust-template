@@ -21,8 +21,8 @@ The file is longer than one read for an agent. Sections 1 to 10 are the guide. T
 comes last and is most of the file: read it one area table at a time (each starts at a
 `### <area>:` heading and stands on its own), or search for a decision ID such as `D-TL-01`.
 
-Status: version 0.1.0 is commit a124d46, tagged `v0.1.0`; version 0.2.0 is in progress
-([CHANGELOG.md](CHANGELOG.md)). Checked on Windows 11 with cargo-generate 0.23.7;
+Status: version 0.1.0 is commit a124d46 (its `v0.1.0` tag is the maintainer's to add; ADR 0001's
+record links need the tags); version 0.2.0 is in progress ([CHANGELOG.md](CHANGELOG.md)). Checked on Windows 11 with cargo-generate 0.23.7;
 [Known limitations](#known-limitations) lists what has not run yet.
 
 Contents:
@@ -145,7 +145,7 @@ just doctor           # prints the version of every tool the gate needs
 just verify           # the definition of done: format, lints, docs, dependency policy, tests
 git add -A
 git add --chmod=+x .githooks/pre-commit
-git commit -m "Initial commit from rust-template v0.1.0"
+git commit -m "Initial commit from rust-template v0.2.0"
 just install-hooks    # optional: a format check before each commit (D-TL-30)
 ```
 
@@ -308,7 +308,7 @@ AGENTS.md gains the new-crate command, the rule that lints live only in `[worksp
 | `src/lib.rs` | `greeting` with doctest and test | the same | `plugin` (spawns a `Camera2d`) and a `MinimalPlugins` test |
 | dependencies | `thiserror`, `anyhow` | `thiserror` | `thiserror`, `anyhow`, `bevy` |
 | `Cargo.lock` | written by the first build | written by the first build | written by the first build |
-| recommended `layout` | `single` | `single` | `workspace`: a game outgrows one package early, as its simulation crates must build without the renderer (one project converted the day after generation); generate with `-d layout=workspace` or pin it in your favorite |
+| recommended `layout` | `single` | `single` | `workspace`: a game outgrows one package early, as its simulation crates must build without the renderer (one project converted the day it was generated); generate with `-d layout=workspace` or pin it in your favorite |
 | licence | none | `MIT OR Apache-2.0` | none |
 | `rust-version` | the pin's major.minor | `1.85` | the pin's major.minor |
 | lints | `strict` | `strict` plus `missing_docs` | `standard` plus the Bevy delta |
@@ -322,9 +322,9 @@ contribution policy (D-AG-11), and `docs/plans/`, which the first plan creates (
 ## How the agent workflow works
 
 `CLAUDE.md` imports `AGENTS.md`, so Claude Code loads it in every session, and other agents read
-`AGENTS.md` directly (D-AG-01). It stays within 150 lines in every option combination; v0.1.0's
-default render was 98 lines, about 2.5k tokens once Claude Code strips its HTML comments, by a
-character-based estimate, and v0.2.0's rules add about 25 (D-AG-02). Before any task that changes the repository, the agent states
+`AGENTS.md` directly (D-AG-01). It stays within 150 lines in every option combination; the default
+render is 103 lines and the longest variant 120, about 4.3k tokens for the default by a
+character-based estimate (v0.1.0: 98 lines, about 2.5k) (D-AG-02). Before any task that changes the repository, the agent states
 the task's tier in one line, and the tier decides which of the eleven steps run (D-WF-01,
 D-WF-02). Any T3 signal makes it T3; otherwise it is T0 or T1 when all of that tier's signals fit,
 else T2, and the higher of two tiers when unsure:
@@ -536,12 +536,18 @@ Code upgrades the adherence protocol (D-WF-16). The user commits, tags `vX.Y.Z` 
 
 ## Known limitations
 
-As of 2026-10-03, what has not run yet, and the gaps that are known:
+As of 2026-11-02, what has not run yet, and the gaps that are known:
 
-- **Template CI and generated CI on GitHub.** Nothing has been pushed, so neither workflow has run:
-  not cargo-generate 0.23.7 through the binstall fallback on Windows runners, the runner path
-  handling, the Linux executable-bit check, online cargo-deny, the weekly Bevy job, or Dependabot
-  (D-CG-17, D-TL-24, D-TL-25). zizmor has not been run on the workflows either (D-TL-26).
+- **Template CI on GitHub.** The push of v0.1.0 (2026-10-06) passed every matrix job on Linux and
+  Windows at the floor and the newest cargo-generate, and the decisions job. The weekly runs since
+  2026-10-12 fail twice over, unresolved as of 2026-11-02: the `latest` matrix jobs on both
+  runners fail the ten abort rows, because the newest cargo-generate reports a `pre.rhai` abort
+  as "Failed executing script ... Runtime error: ..." and the expected phrase is no longer in
+  what the matrix captures (D-CG-06, D-CG-13); and the weekly Bevy job's `just verify` died
+  linking the test binaries with `ld terminated with signal 7 [Bus error]` on ubuntu-latest
+  (D-TL-28), which v0.2.0's lighter test links (D-TL-36, line tables) may or may not cure. A
+  generated project's CI has not run (D-TL-24, D-TL-25), and zizmor has not been run on the
+  workflows (D-TL-26).
 - **The 1.99.0 pin.** Local matrix rows build with `-d rust_toolchain=stable`. Nebula has built on
   the pin since 2026-10-03, with the toolchain rustup installed from `rust-toolchain.toml`; a clean
   runner installing it is still untested until template CI runs (D-TL-01).
@@ -705,7 +711,7 @@ Records: [docs/decisions/tooling.md](docs/decisions/tooling.md).
 | [D-TL-35](docs/decisions/tooling.md#d-tl-35-no-tidy-test) | No tidy test; a `tests/it/tidy.rs` module is a documented extra | - | - | Its checks are covered by lints and by `cargo new` writing the lint inheritance itself, until a project has conventions that no lint covers | A tidy test by default | `/docs/customising.md` | [matklad, Mechanical habits](https://matklad.github.io/2025/12/06/mechanical-habits.html) |
 | [D-TL-36](docs/decisions/tooling.md#d-tl-36-fewer-links-in-the-test-build) | Binaries are declared `test = false` and the nextest lines pass `--tests`, so `just test` links only the targets that hold tests | - | - | A binary without tests still linked as a harness, and every example too: with the line tables, Nebula's test build after a leaf edit fell from 94 to 34 s (measured) | Merging the lib and `it` test binaries; leaving the binary a harness | `Cargo.toml`, `crates/<name>/Cargo.toml`, `justfile` | [cargo test target selection](https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection) |
 | [D-TL-37](docs/decisions/tooling.md#d-tl-37-what-a-test-asserts-and-how-long-it-runs) | Assertions that can fail, expected values from an independent route, one `#[test]` per expensive fixture, runs sized to their check, no sleeps or wall clocks | - | - | Nebula's audit found each fault three or more times; under nextest's process per test a shared fixture is rebuilt per test, and 88% of its test time was one crate (measured) | Fixtures in `OnceLock`; `#[ignore]`d reports; one assertion per test | `AGENTS.md`, `docs/dev/rust-conventions.md` | [nextest, how it works](https://nexte.st/docs/design/how-it-works/), [cargo environment variables](https://doc.rust-lang.org/cargo/reference/environment-variables.html) |
-| [D-TL-38](docs/decisions/tooling.md#d-tl-38-error-crates-from-the-start) | Every kind depends on `thiserror`, app and bevy also on `anyhow`, from generation; no kind ships a rendered `Cargo.lock`, the first build writes it | - | - | The conventions prescribe both, but as a dependency decision they came late: Nebula converted hand-written errors across eleven crates a month in (own repositories) | Adding them at the first error type; `thiserror` alone; a rendered lock with pinned versions | `Cargo.toml`, `crates/<name>/Cargo.toml`, `/template/cargo-generate.toml` | [thiserror](https://docs.rs/thiserror), [anyhow](https://docs.rs/anyhow) |
+| [D-TL-38](docs/decisions/tooling.md#d-tl-38-error-crates-from-the-start) | Every kind depends on `thiserror`, app and bevy also on `anyhow`, from generation; no kind ships a rendered `Cargo.lock`, the first build writes it | - | - | The conventions prescribe both, but as a dependency decision they came late: Nebula converted about a dozen hand-written error impls a month in (own repositories) | Adding them at the first error type; `thiserror` alone; a rendered lock with pinned versions | `Cargo.toml`, `crates/<name>/Cargo.toml`, `/template/cargo-generate.toml` | [thiserror](https://docs.rs/thiserror), [anyhow](https://docs.rs/anyhow) |
 
 ### MO: module organisation and crate splitting
 

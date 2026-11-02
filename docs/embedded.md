@@ -310,7 +310,7 @@ against its README and `template/template.yaml`. The installed 1.2.0 used for th
    Claude makes with its file tools, also add `"Edit(.cargo/**)",` to `ask`; as an ask rule it
    matches a `.cargo` folder at any depth. A shell write there (a redirect, `tee`, a script) is
    not matched by ask rules and still reaches the classifier.
-10. AGENTS.md (it stays well under 120 lines; 101 in the check):
+10. AGENTS.md (it stays well under 150 lines; 101 in the check, before v0.2.0's rules):
     - Commands: replace the first four bullets with
 
       ```markdown

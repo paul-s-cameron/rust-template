@@ -54,7 +54,7 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   raising success rates ([Gloaguen et al., arXiv 2602.11988](https://arxiv.org/abs/2602.11988)
   [preprint, 2026]). The lines here are long (about 90 characters), so a token budget matters as
   much as a line count; the budget leaves room for Gotchas [judgement]. The first budget was 120:
-  Nebula's AGENTS.md reached 170 lines in its fourth week, 20 of them its Crates and Gotchas,
+  Nebula's AGENTS.md reached 170 lines in its fourth week, 33 of them its Crates and Gotchas,
   and every rule it added came from a mistake made twice or an audit finding; v0.2.0 carries
   those rules back (D-TL-37, D-MO-14, D-WF-18), about 24 lines on the longest variant. 150
   still reads in one pass, at about 4k tokens, and the alternative was cutting rules that each
@@ -69,9 +69,10 @@ an arXiv paper, not peer reviewed; **[single vendor]** one vendor's evaluation o
   111 lines across every combination of the options that change `AGENTS.md`, and 98 lines for
   the default project, about 2.5k tokens once Claude Code strips the comments (about 2.1k before
   the pre-release review added first-commit, branch, baseline and run rules inside existing
-  lines); for v0.2.0, see the plan `docs/plans/2026-11-02-carry-back-nebula.md`'s Progress for
-  the measured range. The `CLAUDE.md` section has at most thirteen lines (its heading and up to
-  twelve bullets). Token figures are character-based estimates, not tokenizer counts.
+  lines); for v0.2.0, 101 lines (lib, single) to 120 (bevy, workspace, trunk, per-feature, CI,
+  `unsafe_policy = deny`), 103 for the default project at about 4.3k tokens (17.1k characters
+  with comments, 20.4k for the longest). The `CLAUDE.md` section has at most fifteen non-blank
+  lines. Token figures are character-based estimates, not tokenizer counts.
 - **Enforced by:** scripts/check_project.py (`agents` section) on every matrix row, in `just matrix`
   and template CI: `AGENTS.md` over 150 lines or a `CLAUDE.md` section over 20 non-blank lines
   fails. The token budget is not checked mechanically.

@@ -343,8 +343,8 @@ hook_smoke() {
 }
 
 build_row() {
-  local dir=$1 name=$2 expect=$3 log="$logs/$2.build.log" t0=$SECONDS had_lock=
-  if [[ -f $dir/Cargo.lock ]]; then cp "$dir/Cargo.lock" "$logs/$name.lock"; had_lock=1; fi
+  local dir=$1 name=$2 expect=$3 log="$logs/$2.build.log" t0=$SECONDS
+  [[ -f $dir/Cargo.lock ]] && bad "$name: a Cargo.lock at generation; no kind ships one (D-TL-38)"
   if ! run_just "$dir" verify >"$log" 2>&1; then
     bad "$name: just verify"
     tail -n 30 "$log" | indent
@@ -354,19 +354,14 @@ build_row() {
     # Advisories change without any commit; the generated CI runs them non-blocking (D-TL-18).
     printf 'note %s: cargo-deny advisories reported problems (not a template failure)\n' "$name"
   fi
-  if [[ -n $had_lock ]]; then
-    cmp -s "$logs/$name.lock" "$dir/Cargo.lock" ||
-      bad "$name: the build rewrote Cargo.lock: the rendered lock differs from cargo's (D-TL-15)"
-  else
-    [[ -f $dir/Cargo.lock ]] || bad "$name: no Cargo.lock after the first build (D-TL-15)"
-  fi
+  [[ -f $dir/Cargo.lock ]] || bad "$name: no Cargo.lock after the first build (D-TL-15)"
   probe "$dir" "$name" "$(opt module_style "$expect")"
   hook_smoke "$dir" "$name" "$(opt stop_hook "$expect")"
   printf '     %s: verify, probes and hooks in %s s\n' "$name" $((SECONDS - t0))
 }
 
-# D-TL-15: under CI=true the rendered lock is used as is and a stale one fails; without CI, cargo
-# brings the lock up to date (so `cargo new crates/x` needs no extra step locally).
+# D-TL-15: under CI=true the lock the first build wrote is used as is and a stale one fails;
+# without CI, cargo brings the lock up to date (so `cargo new crates/x` needs no extra step).
 lock_row() {
   local dir=$1 name=$2 expect=$3 log="$logs/$2.lock.log"
   # D-TL-38: no kind ships a lock; a local command writes it first (D-TL-15).

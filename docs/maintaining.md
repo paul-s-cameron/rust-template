@@ -181,8 +181,9 @@ Cell rules:
   version details and the reasons against each alternative belong in the record.
 - **Option**: `-`, or the placeholders this decision introduces as comma-separated code spans
   (`` `commit_policy` ``). Every placeholder in template/cargo-generate.toml appears in exactly
-  one row. The derived values `missing_docs`, `rust_version`, `msrv_job` and `template_version` may
-  appear too. A decision that an option merely affects says so in its Decision text, not here.
+  one row. The derived values `missing_docs`, `rust_version`, `msrv_job`, `template_version` and
+  `template_repo` may appear too. A decision that an option merely affects says so in its Decision
+  text, not here.
 - **Files**: `-`, or comma-separated code spans. A plain path is a path in the generated project,
   looked up under `template/` (the `.liquid` suffix is optional; write `<name>` for the
   project-name directory; globs work). A path starting with `/` is a repository path, such as

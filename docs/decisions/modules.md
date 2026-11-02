@@ -168,7 +168,7 @@ and [judgement] marks a design call.
   [Cargo changelog](https://doc.rust-lang.org/nightly/cargo/CHANGELOG.html)), so the rule that works
   on both stays. `single` is the default because one package is the right start (D-MO-08) for an
   application or a library; a Bevy game outgrows it early: Nebula, generated `single` on
-  2026-10-03, became a workspace the next day (its ADR 0002), because its simulation crates must
+  2026-10-03, became a workspace the same day (its ADR 0002), because its simulation crates must
   build without the renderer, and later grouped its crates by role [own repositories]. A per-kind
   prompt default would need `layout` declared as a conditional placeholder per kind, which the
   interactive check of the release checklist has not covered, so the recommendation lives in the

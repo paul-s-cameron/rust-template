@@ -1112,8 +1112,8 @@ the other paths are files of this repository.
   nextest's process per test ([nextest, how it works](https://nexte.st/docs/design/how-it-works/)),
   and 88% of all test time was one crate; assertions on constants and on what the setup had
   already waited for; expected values that restated the formula; walking tests that slept on wall
-  time and flaked (its issues #76 and #153); and a server test that could not fail in the
-  workspace build, because the client's Bevy features unified `multi_threaded` in. Merging and
+  time and flaked (its issue #76); and a server test that could not fail in the workspace build,
+  because the client's Bevy features unified `multi_threaded` in (its issue #153). Merging and
   sizing took its tests from 363 to 248 s without dropping an assertion (measured, its
   faster-verify plan). `CARGO_TARGET_TMPDIR` is set for integration tests only
   ([cargo environment variables](https://doc.rust-lang.org/cargo/reference/environment-variables.html)).
@@ -1135,9 +1135,9 @@ the other paths are files of this repository.
   README's first-commit steps run `just verify` before `git add`, as the Bevy kind already did.
 - **Default / option:** No option; `anyhow` renders for `app` and `bevy`.
 - **Why:** rust-conventions prescribes both crates, yet v0.1.0 left adding them a dependency
-  decision; Nebula wrote hand-rolled `impl Error`s and `Result<_, String>` across eleven crates
-  before adopting them a month in (its ADR 0027, 2026-10-30), a conversion every project would
-  repeat [own repositories]. Both are the ecosystem's standard pair for the two sides of an error
+  decision; Nebula wrote about a dozen hand-rolled `impl Error`s and `Result<_, String>`s across
+  its crates before adopting them a month in (its ADR 0027, 2026-10-30), a conversion every
+  project would repeat [own repositories]. Both are the ecosystem's standard pair for the two sides of an error
   ([thiserror](https://docs.rs/thiserror), [anyhow](https://docs.rs/anyhow)). A rendered lock is
   exact only without dependencies (D-CG-11), so it goes: cargo writes the lock on the first
   command and `--locked` applies only in CI (D-TL-15), so nothing breaks locally; the matrix's
@@ -1151,7 +1151,9 @@ the other paths are files of this repository.
   First commit in `template/README.md.liquid`.
 - **Enforced by:** `scripts/check_project.py`: exactly these dependencies per kind and layout, and
   no `Cargo.lock` at generation; `test-matrix.sh`'s build rows (a lock exists after `just verify`)
-  and lock rows (D-TL-15).
+  and lock rows (D-TL-15). Cost: the app and lib build and lock rows now fetch the two crates and
+  thiserror's tree from the registry, where v0.1.0's built offline (`MATRIX_OFFLINE` covers only
+  cargo-deny and `cargo metadata`).
 - **Revisit when:** The skeleton code gains an error type (it then uses them), or a kind should
   stay dependency-free.
 - **Status:** accepted, template v0.2.0, 2026-11-02.

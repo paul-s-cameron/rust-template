@@ -267,3 +267,46 @@ Each step is one commit, made when you ask (this repository's rule), with `just 
   the template file exactly with CI. Records D-WF-19 new with its row; D-WF-13, D-CC-05, D-WF-10
   revised; D-AG-02's CLAUDE.md count. `just check-decisions` ok (121 rows); `just matrix`
   (render) PASS, 65 rows in 65 s.
+- 2026-11-02, step 7 (edits; the full tier follows):
+  - **The hosted URL:** `TEMPLATE_REPO` in pre.rhai, set as `template_repo` beside
+    `template_version` (D-DL-05's own recipe); ADR 0001 links each area's records at
+    `<repo>/blob/v<version>/docs/decisions/<area>.md`; the README's quick start and favorite use
+    the URL; `template_repo` joins the derived lists of both check scripts and maintaining.md.
+    D-CG-02 and D-DL-05 revised; the Known limitations entry on the records removed.
+  - **Adherence:** the log's first row is Nebula's month (not the scripted protocol: every check
+    held, and the repeated failures are this plan's rules); D-WF-16 revised; the Known
+    limitations entry reworded.
+  - **Adopting the template in an existing repository:** a README subsection from Nebula's
+    adoption (210 Clippy and 2 rustdoc warnings on 18 kLOC, one a real bug); D-CG-19 revised.
+  - **Known limitations pruned:** the 1.99.0 pin (Nebula builds on it); the CI entry now says
+    what ran: v0.1.0's push passed every job, and the weekly runs since 2026-10-12 fail in the
+    `latest` matrix jobs (the newest cargo-generate reports a `pre.rhai` abort as a script error,
+    so the abort rows' phrases aren't found) and in the Bevy job (`ld` killed by a bus error on
+    ubuntu-latest). Both are findings for the user, outside this plan (Non-goals).
+  - **Measured** (`just preview`, three variants): AGENTS.md renders at 101 lines (lib, single),
+    103 (the default) and 120 (bevy, workspace, trunk, per-feature, CI, `unsafe_policy = deny`),
+    against the 150 budget; 17.1k characters for the default (about 4.3k tokens by character
+    count), 20.4k for the longest; CLAUDE.md's section at most 15 non-blank lines of 20. D-AG-02
+    and the README record the figures. The longest preview shows `anyhow`, `thiserror` and
+    `bevy` at the root, inherited by the member, `[[bin]] test = false`, and the line tables.
+  - **CHANGELOG** `[Unreleased]` written (Added, Changed, Removed).
+  - **Release checklist, item 1:** `rustup check` says stable is 1.99.1 (2026-10-13); the pin is
+    1.99.0. The user kept 1.99.0 for this release (2026-11-02).
+  - **`just matrix-full`** (the user's go-ahead, 2026-11-02): 64 of 65 rows pass in 365 s. The
+    one failure, `r01-bevy-resolve`, is upstream: `clipboard-win 5.4.1`, the only version in the
+    local registry cache, was yanked on crates.io since the last full run, so `cargo metadata
+    --offline` can't satisfy `arboard`'s `^5.3.1`; with `MATRIX_OFFLINE=0` the row passes in
+    14 s. Not this plan's: the two added crates aren't in that chain.
+  - **Review** (a fresh agent, the diff from a124d46 against this plan): no Critical. Important,
+    all fixed: the new IDs lacked their point of use in AGENTS.md's and workflow.md's comments;
+    the README called v0.1.0 tagged (the tag is the user's); the adherence row said "about 60
+    commits" (over 500); D-WF-02 and workflow.md carried Nebula's unsupported "7.5 minutes, 413
+    s" instead of its audit's "about 9 minutes, 363 s". Minor, fixed: stale "120 lines" and
+    "rendered lock" mentions, the verify order in Commands, step 2, the skill and workflow.md,
+    the conversion date (the same day), the Gotchas' dates, "20 of them" (33), "eleven crates"
+    (about a dozen impls), the issue numbers of D-TL-37, the CHANGELOG's overclaim on #142,
+    `app()` and the `just test` line in the Tests section, `tracing` as a dependency decision,
+    the heredoc line against the Conduct rule, the dead `had_lock` branch, the README's example
+    commit and the Known limitations date. Minor, left: the app and lib build rows now fetch
+    thiserror and anyhow from the registry (recorded in D-TL-38); the D-TL-38 comment in
+    cargo-generate.toml stands alone.

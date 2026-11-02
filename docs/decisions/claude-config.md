@@ -246,7 +246,7 @@ design call without outside evidence.
   [verified, rustfmt 1.10.0-stable]. A redirect fails in both shells before target/ exists and
   nothing runs [verified, Git Bash and Windows PowerShell 5.1], and PowerShell 5.1 wraps the
   stderr lines that just and cargo write in error records. The two false alarms each cost Nebula
-  an investigation more than once before they became its Gotchas (2026-10-14 and 2026-10-25,
+  an investigation more than once before they became its Gotchas (2026-10-07 and 2026-10-14,
   own repositories); they are facts about cargo on Windows, not about one project, so they sit
   in the skill every project runs.
 - **Alternatives:** `allowed-tools` in the frontmatter (prompts and bypasses workspace trust). A

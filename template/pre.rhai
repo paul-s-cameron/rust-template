@@ -10,9 +10,9 @@
 // 2. Validate every option and abort() on a bad value. cargo-generate checks `choices` and
 //    `regex` only for declared placeholders, and the advanced ones are undeclared while
 //    customize = false.
-// 3. Derive the values that are never prompted: rust_version (D-TL-02) and template_version
-//    (D-CG-18), and reject a pin or rust_version older than the oldest Rust that can build the
-//    project (D-TL-01, D-TL-02).
+// 3. Derive the values that are never prompted: rust_version (D-TL-02), template_version
+//    (D-CG-18) and template_repo (D-CG-02, D-DL-05), and reject a pin or rust_version older than
+//    the oldest Rust that can build the project (D-TL-01, D-TL-02).
 //
 // Variables set here reach Liquid and post.rhai, but not the [conditional] blocks, which were
 // evaluated before this hook ran.
@@ -22,6 +22,10 @@
 
 // D-CG-18: bumped by the release checklist (docs/maintaining.md in the template repository).
 const TEMPLATE_VERSION = "0.1.0";
+
+// D-CG-02, D-DL-05: where the template lives; ADR 0001 links the decision records at
+// `<repo>/blob/v<version>/docs/decisions/<area>.md`, so a release tag is `v` and the version.
+const TEMPLATE_REPO = "https://github.com/paul-s-cameron/rust-template";
 
 // D-TL-02, D-TL-28: the rust-version of the Bevy release that Cargo.toml.liquid depends on. A
 // Bevy project pinned to a channel name declares it, because no older compiler can build Bevy.
@@ -248,3 +252,5 @@ if is_version(channel) && older_than(channel, rust_version) {
 // D-CG-18: set unconditionally, unlike everything above. It describes the template that renders
 // the project, so replaying an older project's recorded [values] must not carry its number over.
 variable::set("template_version", TEMPLATE_VERSION);
+// D-CG-02: likewise.
+variable::set("template_repo", TEMPLATE_REPO);

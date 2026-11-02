@@ -93,7 +93,7 @@ Each step ends with its exit condition: what must be true before moving on.
 {%- endif %}
    Read the code you will change, its callers and tests, and the ADRs for the area. For T1-T3,
    record a baseline of failing checks by running each recipe of `just verify` on its own
-   (`just fmt-check`, `just lint`, `just test`, `just doc`, `just deny`): `just verify` stops at
+   (`just fmt-check`, `just lint`, `just doc`, `just deny`, `just test`): `just verify` stops at
    the first failing recipe and leaves the rest unknown, and the full gate runs at step 8 anyway,
    so this first build also warms its cache. T0: read the file you change; no baseline. Use a
    subagent only for wide searches. *Exit:* the repository has a first commit, the files to touch
@@ -151,9 +151,9 @@ Each step ends with its exit condition: what must be true before moving on.
    A T0 change to docs or comments only may use the narrowest check that covers it
    {%- if ci != "none" %}; CI runs the rest{% endif %}. A plan step other than the last runs the
    narrow checks AGENTS.md step 8 names, and the last runs `just verify` on the whole plan: a warm
-   `just verify` on a Bevy workspace takes minutes (one project measured 7.5, 413 s of it tests),
-   so one run per plan step made a plan of ten steps cost over an hour of waiting, while workspace
-   clippy, which still sees every crate compile, takes under a minute.
+   `just verify` on a Bevy workspace takes minutes (one project measured about 9, 363 s of it
+   tests), so one run per plan step made a plan of ten steps cost over an hour of waiting, while
+   workspace clippy, which still sees every crate compile, takes under a minute.
    *Exit:* green, and the checklist clean or its exceptions listed for the report.
 9. **Review (T2/T3).** A reviewer that did not write the code (a fresh agent context or a person)
    gets the plan path, the Base commit from the plan, `git diff <base>` (committed and uncommitted
@@ -186,7 +186,7 @@ each. Step 9 runs once, on the whole plan, after the last plan step's step 8 and
 10; a fix to a step that is already committed is a new commit. Step 11 runs once at the end.
 
 ## 3. Plan file
-<!-- D-WF-03, D-CC-10 -->
+<!-- D-WF-03, D-CC-10, D-WF-19 -->
 
 Path: `docs/plans/YYYY-MM-DD-<slug>.md`. When it is finished or abandoned, move it to
 `docs/plans/done/`; git history keeps it either way.
@@ -284,7 +284,7 @@ What becomes easier or harder. Confirmation: the lint, test or CI step that keep
 - Docs and comments match the code; CHANGELOG `[Unreleased]` is updated for user-visible changes.
 
 ## 6. Commit messages
-<!-- D-WF-11 -->
+<!-- D-WF-11, D-WF-19 -->
 
 {% if commit_style == "plain" -%}
 - Summary line: imperative mood ("Add", not "Added"), at most 72 characters (50 is better), no
@@ -339,7 +339,7 @@ Verified: just verify green (fmt, clippy, 142 tests, 12 doctests, doc, deny)
 {%- endif %}
 
 ## 7. Actions that need the user's go-ahead
-<!-- D-CC-02, D-WF-07, D-WF-10, D-TL-02 -->
+<!-- D-CC-02, D-WF-07, D-WF-10, D-WF-19, D-TL-02 -->
 
 Deleting files or branches you didn't create; git commands that discard work (`git reset --hard`,
 `git checkout -- <path>`, `git restore`, `git stash`, `git clean`, and `git switch` or

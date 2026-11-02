@@ -62,7 +62,7 @@ from; the shipped files are what holds.
   `template/.claude/skills/feature/SKILL.md.liquid` (states the tier first and drops to T0/T1
   without a plan file when the goal is small).
 - **Enforced by:** Instruction only. `scripts/check_project.py` checks on every matrix row that
-  AGENTS.md has the "How every task runs" section and stays within 120 lines; whether agents state
+  AGENTS.md has the "How every task runs" section and stays within 150 lines; whether agents state
   the tier is checked by hand in the adherence protocol (D-WF-16).
 - **Revisit when:** The adherence check shows tiering skipped (then the D-CC-07 reminder hook goes
   on through a new decision), or Claude Code gains a deterministic way to run a step at task start.
@@ -110,8 +110,8 @@ from; the shipped files are what holds.
   pre-existing failures were then blamed on the agent [verified, a generated lib project with a
   broken intra-doc link]. The research proposed "T0: read the file", which the design lost; step 2
   says it again. One `just verify` per plan step cost Nebula over an hour of waiting on a plan of
-  ten steps: its warm gate took 7.5 minutes, 413 s of it tests, while workspace clippy, which
-  still sees every crate compile, took under a minute. A plan run on the narrow checks with one
+  ten steps: its warm gate took about 9 minutes, 363 s of it tests (its audit of 2026-10-30),
+  while workspace clippy, which still sees every crate compile, took under a minute. A plan run on the narrow checks with one
   full gate at the end let nothing through (observed 2026-10-30, its errors plan), so that
   practice is the rule.
 - **Alternatives:** Anthropic's four-phase explore, plan, implement, commit loop on its own: it has
@@ -125,7 +125,7 @@ from; the shipped files are what holds.
 - **Enforced by:** Instruction only. `scripts/check_project.py` checks the AGENTS.md sections, the
   rendered step-2, step-4 and step-10 text for every option value (`FIRST_COMMIT_RULE`,
   `BRANCH_STEP2_DEV`, `BRANCH_STEP2_TRUNK`, `BRANCH_STEP4`, `BRANCH_STEP10`, `COMMIT_POLICY_TEXT`)
-  and the 120-line
+  and the 150-line
   budget on every matrix row.
 - **Revisit when:** The adherence check shows steps skipped, or a model upgrade makes a step
   redundant (prune it, D-WF-15).
@@ -344,7 +344,7 @@ from; the shipped files are what holds.
   and the discarding commands moved from workflow.md §7, which T0 and T1 never read, into the
   always-loaded Boundaries.
 - **Alternatives:** The research's 24 separate rules in the always-loaded file: merged into eleven
-  lines to fit the 120-line budget (D-AG-02); the rest moved to workflow.md or to lints.
+  lines to fit the budget of D-AG-02 (120 lines then); the rest moved to workflow.md or to lints.
   Capitalised absolute rules in the superpowers style: Anthropic advises against aggressive
   emphasis for current models.
 - **Implemented in:** `template/AGENTS.md.liquid` ("Conduct", "Boundaries");
@@ -724,8 +724,10 @@ from; the shipped files are what holds.
   whether behaviour shifts ([best practices](https://code.claude.com/docs/en/best-practices)).
   Models are not deterministic, hence the single rerun before acting. Deviations from the design:
   the protocol runs after the first release and after major upgrades rather than after each
-  generation, and it adds the planted defects and the dependency check. The first run is still
-  pending: it needs a live Claude session, which the build did not run.
+  generation, and it adds the planted defects and the dependency check. The scripted run is
+  still pending: it needs a live Claude session, which the build did not run. The first row of
+  the log is instead a live month on Nebula (2026-10-03 to 2026-11-02): every check held, and
+  the failures that repeated became v0.2.0's rules (own repositories).
 - **Alternatives:** An automated check with `claude -p` in template CI: needs an API key, and
   non-deterministic results would make CI flaky. Turning the reminder hook on in advance: no
   observed problem yet (D-CC-07).
@@ -734,7 +736,8 @@ from; the shipped files are what holds.
 - **Enforced by:** Instruction only: a maintainer procedure that the release checklist requires.
 - **Revisit when:** Claude Code offers a way to test agent behaviour without secrets in CI, or the
   log shows passes across several upgrades (then run it less often).
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): the first row
+  of the log, from a live project.
 
 ## D-WF-17 Copied code and secrets
 - **Decision:** Before pasting more than a few lines from another project, the agent checks that

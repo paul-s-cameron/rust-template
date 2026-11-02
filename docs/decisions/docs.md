@@ -120,7 +120,7 @@ In **Why**, [verified] means run on the maintainer's machine (2026-10-02 unless 
   or Alternatives cell longer than 200, 250 or 160 characters (D-DL-01); a link that misses its
   record; a record that lacks a field or a row; a Files entry that does not exist; an
   ID in the visible text of an instruction file. An ID that nothing outside the log references is
-  a warning. The per-combination half (generated AGENTS.md at most 120 lines; every `just` recipe
+  a warning. The per-combination half (generated AGENTS.md at most 150 lines; every `just` recipe
   named in docs, skills, settings or CI exists) runs in `scripts/check_project.py` on every matrix
   row.
 - **Default / option:** Not an option.
