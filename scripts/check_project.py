@@ -57,19 +57,14 @@ NEVER_PUSH = r"never push"
 # never (then nothing is committed, so no branch rule applies).
 BRANCH_STEP4 = {
     "feature": "4. Prepare: create a `feat/<slug>` branch",
-    "dev": "4. Prepare: switch to the `dev` branch",
     "trunk": "4. Prepare: be on the plan's branch",
 }
 BRANCH_STEP10 = {
     "feature": "On the default branch, make a short-lived branch before the first commit",
-    "dev": "Commit only on `dev`, never on the default branch",
     "trunk": "Commit directly on the default branch",
 }
-# D-WF-12: with `dev`, step 2 (which every tier runs) puts the agent on `dev` before any edit,
-# because T0/T1 skip step 4.
-BRANCH_STEP2_DEV = "editing anything, be on `dev`"
-# D-WF-12: with `trunk`, step 2 puts the agent on the default branch or on the experiment branch
-# the task continues, for the same reason.
+# D-WF-12: with `trunk`, step 2 (which every tier runs) puts the agent on the default branch or
+# on the experiment branch the task continues, because T0/T1 skip step 4.
 BRANCH_STEP2_TRUNK = "editing anything, be on the task's branch: the default branch, or the `exp/"
 # D-CG-14: step 2 stops on a repository without a first commit, for every option value.
 FIRST_COMMIT_RULE = "no commits yet"
@@ -91,7 +86,6 @@ ALLOW_OTHER = ["Edit(/target/*.log)", "Skill(verify)"] + [f"WebFetch(domain:{d})
     "docs.rs", "doc.rust-lang.org", "crates.io", "lib.rs", "rust-lang.github.io", "rustsec.org")]
 # Allow pairs that depend on an option: present exactly when the predicate holds.
 ALLOW_SHELL_IF = {
-    "git switch dev": lambda o: o["branch_model"] == "dev",
     "git switch main": lambda o: o["branch_model"] == "trunk",
     "git switch master": lambda o: o["branch_model"] == "trunk",
     "git switch exp/*": lambda o: o["branch_model"] == "trunk",
@@ -852,9 +846,7 @@ def check_agents(p):
         branch = o["branch_model"]
         p.expect(("feat/" in text) == (branch == "feature"),
                  "AGENTS.md: `feat/<slug>` branches belong to branch_model = feature (D-WF-12)")
-        if branch == "dev":
-            p.expect("`dev`" in text,
-                     "AGENTS.md: branch_model = dev must name the `dev` branch (D-WF-12)")
+        p.expect("`dev`" not in text, "AGENTS.md: no `dev` branch model since v0.2.0 (D-WF-12)")
         # The default branch is never named: on a machine with init.defaultBranch unset it is
         # master (D-CG-14).
         for model, needle in BRANCH_STEP4.items():
@@ -867,9 +859,6 @@ def check_agents(p):
                 p.fail(f"AGENTS.md: step-10 branch rule for branch_model = {model} "
                        f"{'missing' if want else 'present'} with commit_policy = "
                        f"{o['commit_policy']} (D-WF-12)")
-        p.expect((BRANCH_STEP2_DEV in text) == (branch == "dev"),
-                 "AGENTS.md: the step-2 rule to be on `dev` before editing belongs to "
-                 "branch_model = dev, for every commit_policy (D-WF-12)")
         p.expect((BRANCH_STEP2_TRUNK in text) == (branch == "trunk"),
                  "AGENTS.md: the step-2 rule to be on the task's branch before editing belongs "
                  "to branch_model = trunk, for every commit_policy (D-WF-12)")

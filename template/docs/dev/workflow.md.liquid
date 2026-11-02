@@ -36,10 +36,6 @@ lag behind unpushed work); say which base you used. T0/T1 may stay on the curren
 the default branch: there, make a short-lived `feat/<slug>` branch first (Claude Code's built-in git
 rules agree).
 Merge only when asked.
-{%- elsif branch_model == "dev" -%}
-**Branches** (branch model `dev`). All work happens on the standing `dev` branch; create it from the
-default branch if it doesn't exist. Never commit to the default branch: the user merges `dev` into
-it. Make other branches only when the user asks.
 {%- elsif branch_model == "trunk" -%}
 **Branches** (branch model `trunk`). Work is committed on the default branch. An experiment, work
 whose outcome is uncertain and may be dropped (a technique being tried, a prototype, a performance
@@ -81,11 +77,7 @@ Each step ends with its exit condition: what must be true before moving on.
    diff against or review, and creating a branch only renames the unborn default branch.
    Otherwise, uncommitted changes you didn't make are the user's: leave them alone and never commit
    them.
-{%- if branch_model == "dev" %}
-   Before editing anything, be on `dev` (create it from the default branch if it doesn't exist), so
-   the baseline below is recorded there; if uncommitted changes block the switch or aren't yours,
-   stop and ask, and never stash or discard them.
-{%- elsif branch_model == "trunk" %}
+{%- if branch_model == "trunk" %}
    Before editing anything, be on the task's branch (section 1): the default branch, or the
    `exp/<slug>` branch of an experiment the task continues, so the baseline below is recorded
    there; if uncommitted changes block the switch or aren't yours, stop and ask, and never stash or
@@ -103,7 +95,6 @@ Each step ends with its exit condition: what must be true before moving on.
    decisions, not code. *Exit:* T1: the plan is stated in chat; T2/T3: the user approved the plan.
 4. **Prepare.** Be on
 {%- if branch_model == "feature" %} a new `feat/<slug>` branch (section 1)
-{%- elsif branch_model == "dev" %} the `dev` branch (section 1)
 {%- elsif branch_model == "trunk" %} the plan's branch (section 1)
 {%- endif %} with a clean tree, or with the
    user's changes acknowledged.

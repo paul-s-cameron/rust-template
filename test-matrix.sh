@@ -436,7 +436,7 @@ gen_sources() {
   printf '%s\n' '[values]' 'commit_policy = "never"' 'license = "MIT"' 'stop_hook = "fmt"' '' \
     '[favorites.rust]' "path = '$tpl'" '' '[favorites.rust.values]' \
     'commit_policy = "per-feature"' 'module_style = "mod_rs"' 'stop_hook = "check"' >"$cfg"
-  printf '%s\n' '[values]' 'branch_model = "dev"' 'commit_style = "plain"' >"$env_file"
+  printf '%s\n' '[values]' 'branch_model = "trunk"' 'commit_style = "plain"' >"$env_file"
   printf '%s\n' '[values]' 'lint_profile = "standard"' >"$book_file"
   printf '%s\n' '[values]' 'unsafe_policy = "deny"' 'stop_hook = "off"' 'ci = "none"' \
     >"$values_file"

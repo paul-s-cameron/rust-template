@@ -149,3 +149,9 @@ without a further ask; the tags and the push stay the user's.
   gone; `check_project.py` requires no `.claude/skills/feature` and no sessions section;
   D-CC-06 ("No feature skill") and D-WF-15 ("No sessions section") withdrawn; D-WF-01, D-WF-03,
   D-WF-04, D-WF-08, D-WF-12, D-CC-10, D-AG-06, D-AG-10 lose the skill from Implemented-in.
+  `just check-decisions` ok; `just matrix` (render) PASS, 65 rows.
+- 2026-11-02, step 4: `branch_model` offers `feature` and `trunk`: the choices, `allowed`, the
+  `dev` branches of AGENTS.md, workflow.md and settings.json, `check_project.py`'s dicts and the
+  `dev` checks (now: `dev` never named), the matrix's option list, the value-source row's slot
+  (`trunk`), a new abort row `x07-dropped-branch-model`, ADR 0001's choices; D-WF-12 revised,
+  D-WF-02, D-WF-08, D-WF-09, D-CC-02, D-CC-04 and maintaining.md lose their `dev` mentions.

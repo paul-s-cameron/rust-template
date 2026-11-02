@@ -72,7 +72,7 @@ let allowed = #{
     license: ["proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0", "Prosperity-3.0.0"],
     commit_policy: ["ask", "per-feature", "never"],
     commit_style: ["plain", "conventional"],
-    branch_model: ["feature", "dev", "trunk"],
+    branch_model: ["feature", "trunk"],
     ci: ["linux", "linux+windows", "none"],
     stop_hook: ["off", "fmt", "check"],
     missing_docs: ["allow", "warn"],

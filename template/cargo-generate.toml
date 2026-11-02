@@ -115,7 +115,7 @@ default = "preset"
 [conditional.'customize'.placeholders.branch_model]
 type = "string"
 prompt = "Branch model (preset = the kind's default)"
-choices = ["preset", "feature", "dev", "trunk"]
+choices = ["preset", "feature", "trunk"]
 default = "preset"
 
 # D-TL-24

@@ -68,8 +68,8 @@ design call without outside evidence.
   `git checkout` with `-f`, `--force`, `--discard-changes`, `-C` or `-B`); workflow.md section 7
   has the same list.
 - **Default / option:** Not an option. `commit_policy` (D-WF-10) puts the `git commit` rules in
-  allow (`per-feature`), ask (`ask`, the default) or deny (`never`); `branch_model = dev` adds
-  `git switch dev` to allow, `branch_model = trunk` adds `git switch main`, `git switch master`
+  allow (`per-feature`), ask (`ask`, the default) or deny (`never`); `branch_model = trunk` adds
+  `git switch main`, `git switch master`
   and `git switch exp/*` (D-WF-12), `layout = workspace` adds `cargo new crates/*` to allow, and
   `kind = bevy` adds `just dev` to ask.
 - **Why:** An ask rule prompts even in auto mode [doc: [permissions](https://code.claude.com/docs/en/permissions)],
@@ -84,7 +84,7 @@ design call without outside evidence.
   Edit of its target, so `just verify > target/verify.log` prompted in Manual mode until the
   `Edit(/target/*.log)` rule; the narrow pattern keeps Claude's file tools out of the rest of
   target/ [doc: permissions, Redirections]. The branch rules name a creating flag (`-c`, `-b`) or
-  a branch (`dev`; `main`, `master` and `exp/*` for `trunk`), never `git switch *`, which would
+  a branch (`main`, `master` and `exp/*` for `trunk`), never `git switch *`, which would
   also allow `--discard-changes`, `-f` and `-C`, which throw away work that step 2 says to leave
   alone. That alone does not keep those flags out: a `*` matches any text, spaces included, so
   `git switch -c *`, `git checkout -b *` and `git switch exp/*` also match
@@ -185,8 +185,8 @@ design call without outside evidence.
   branch first." matches `AGENTS.md` step 10 under the defaults; for other option values
   `AGENTS.md` is the user's standing instruction, and `branch_model = trunk` says outright to commit
   on the default branch, or on the experiment's `exp/<slug>` branch. The branch clause sits in
-  step 10, not step 4, because T0 and T1 tasks skip step 4; with `branch_model = dev` step 2 also
-  puts the agent on `dev` before any edit, and with `trunk` on the task's branch (D-WF-12).
+  step 10, not step 4, because T0 and T1 tasks skip step 4; with `branch_model = trunk` step 2
+  also puts the agent on the task's branch before any edit (D-WF-12).
 - **Alternatives:** `includeGitInstructions: false` with the project's own commit rules (proposed by
   one researcher): it switches off the verify-before-commit instruction of D-CC-05.
 - **Implemented in:** The key's absence from `template/.claude/settings.json.liquid` (its comment

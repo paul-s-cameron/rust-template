@@ -64,7 +64,7 @@ ADVANCED = {
     "license": ["proprietary", "MIT OR Apache-2.0", "MIT", "Apache-2.0", "Prosperity-3.0.0"],
     "commit_policy": ["ask", "per-feature", "never"],
     "commit_style": ["plain", "conventional"],
-    "branch_model": ["feature", "dev", "trunk"],
+    "branch_model": ["feature", "trunk"],
     "ci": ["linux", "linux+windows", "none"],
     "stop_hook": ["off", "fmt", "check"],
     "rust_toolchain": ["preset", "stable"],
@@ -114,7 +114,7 @@ SOURCES_EXPECT = {
     "module_style": "mod_rs",                    # the favorite's values, nothing above
     "commit_policy": "per-feature",              # favorite beats user [values] (never)
     "license": "MIT",                            # user [values] beats the preset
-    "branch_model": "dev",                       # values-file variable beats the default
+    "branch_model": "trunk",                     # values-file variable beats the default
     "commit_style": "conventional",              # CARGO_GENERATE_VALUE_* beats the variable's file
     "unsafe_policy": "deny",                     # --values-file beats CARGO_GENERATE_VALUE_*
     "stop_hook": "off",                          # --values-file beats the favorite (check)
@@ -282,6 +282,9 @@ def main():
     em.row("abort", "x01-bad-advanced-undeclared", {**base, "commit_policy": "always"},
            expect={"error": 'got "always"'})  # undeclared: only pre.rhai can reject it
     em.row("abort", "x02-bad-prompted", {**base, "kind": "game"}, expect={"error": '"game"'})
+    # Values v0.2.0 dropped abort like any other invalid value (D-WF-12, D-TL-32, D-CC-08).
+    em.row("abort", "x07-dropped-branch-model", {**base, "branch_model": "dev"},
+           expect={"error": 'got "dev"'})
     # cargo-generate applies the rust_toolchain regex only to a declared placeholder.
     em.row("abort", "x03-bad-toolchain-undeclared", {**base, "rust_toolchain": "latest"},
            expect={"error": 'got "latest"'})

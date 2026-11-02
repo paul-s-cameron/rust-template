@@ -37,9 +37,7 @@
 {%- if commit_policy == "per-feature" %}
       "Bash(git commit *)", "PowerShell(git commit *)",
 {%- endif %}
-{%- if branch_model == "dev" %}
-      "Bash(git switch dev)", "PowerShell(git switch dev)",
-{%- elsif branch_model == "trunk" %}
+{%- if branch_model == "trunk" %}
       "Bash(git switch main)", "PowerShell(git switch main)",
       "Bash(git switch master)", "PowerShell(git switch master)",
       "Bash(git switch exp/*)", "PowerShell(git switch exp/*)",
