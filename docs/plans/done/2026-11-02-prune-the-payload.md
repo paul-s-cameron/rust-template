@@ -157,12 +157,14 @@ without a further ask; the tags and the push stay the user's.
   D-WF-02, D-WF-08, D-WF-09, D-CC-02, D-CC-04 and maintaining.md lose their `dev` mentions.
   `just check-decisions` ok; `just matrix` (render) PASS, 65 rows (the pairwise set shrank by one
   as `x07` was added), `x07` aborting as expected.
-- 2026-11-02, step 5: `commit_style` is gone: the placeholder, `pre.rhai`'s presets and
-  `allowed`, the conventional branches of AGENTS.md step 10 and workflow.md §6, ADR 0001's row,
-  `check_project.py`'s OPTIONS (eleven entries, not the twelve test 6 said: `customize` is a
-  placeholder, not an option) with a check that "conventional commits" is named nowhere, the
-  matrix's option lists and the value-source row's slot (`rust_toolchain`); D-WF-11 revised,
-  D-WF-02, D-AG-06 and customising.md follow. `just check-decisions` ok (12 placeholders);
+- 2026-11-02, step 5: no `commit_style`: the placeholder, the preset tables, `allowed`, the
+  step-10 sentence and §6 collapse to the plain style, ADR 0001's row and `[values]` line,
+  `OPTIONS` and the matrix's lists, the value-source row's slot (`rust_toolchain`: an env-file
+  1.98.0 beaten by `CARGO_GENERATE_VALUE_RUST_TOOLCHAIN=1.99.0`); the checker requires that
+  neither AGENTS.md nor workflow.md names Conventional Commits. D-WF-11 revised (one style);
+  D-WF-02, D-AG-06, the README's tables and customising's release-plz note follow. Deviation
+  from the plan's test 6: `OPTIONS` has eleven entries, not twelve (`customize` is a placeholder,
+  not an option); the placeholder count falls to twelve as written. `just check-decisions` ok;
   `just matrix` (render) PASS, 64 rows.
 - 2026-11-02, step 6: `LICENSE-PROSPERITY.md` and `.claude/hooks/stop-check.sh` are gone with
   their choices, `pre.rhai` lists, `post.rhai` blocks, the manifests' `license-file` branches, the
@@ -182,12 +184,8 @@ without a further ask; the tags and the push stay the user's.
   `elsif`, `unless`) in AGENTS.md.liquid 36 to 35 and in workflow.md.liquid 39 to 31. The
   acceptance criterion's "about a third" held for workflow.md (a fifth) only in direction:
   AGENTS.md's branches are nearly all `kind`, `layout`, `ci` and `commit_policy`, which stay.
-  The plan moves to done/. Full tier: see the line below.
-- 2026-11-02, step 5: no `commit_style`: the placeholder, the preset tables, `allowed`, the
-  step-10 sentence and §6 collapse to the plain style, ADR 0001's row and `[values]` line,
-  `OPTIONS` and the matrix's lists, the value-source row's slot (`rust_toolchain`: an env-file
-  1.98.0 beaten by `CARGO_GENERATE_VALUE_RUST_TOOLCHAIN=1.99.0`); the checker requires that
-  neither AGENTS.md nor workflow.md names Conventional Commits. D-WF-11 revised (one style);
-  D-WF-02, D-AG-06, the README's tables and customising's release-plz note follow. Deviation
-  from the plan's test 6: `OPTIONS` has eleven entries, not twelve (`customize` is a placeholder,
-  not an option); the placeholder count falls to twelve as written.
+  The plan moves to done/ (3219d7b). `just matrix-full` PASS, 60 rows in 397 s (app and lib
+  rows built with verify, probes and the fmt hook smoke test; `v01`, `l01`, `l02` and `r01` ok;
+  every abort row aborting as expected); `just check-decisions` ok after D-CG-16's index cell
+  was shortened to 200 characters, a README-only edit after the full run, outside the payload it
+  checks. This entry landed in a docs commit after 3219d7b, which went in before it was written.
