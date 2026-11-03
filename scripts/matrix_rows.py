@@ -19,12 +19,12 @@ Fields are separated by `|` and `;` because option values never contain them, an
 Rows (D-CG-16):
   p  every combination of the prompted options with customize=false and no advanced value, so
      pre.rhai's preset expansion is checked against PRESET_DEFAULTS (12 rows);
-  w  a greedy pairwise array over all 13 options: every pair of values of any two options appears
+  w  a greedy pairwise array over all 11 options: every pair of values of any two options appears
      in at least one row. customize=false rows pass advanced values that are then undeclared
      placeholders, which cargo-generate neither validates nor shows to [conditional] (D-CG-06).
      Each is also replayed from its ADR 0001 values block;
   s  every combination of commit_policy and stop_hook, the two options that shape
-     .claude/settings.json and CLAUDE.md (9 rows, render only);
+     .claude/settings.json and CLAUDE.md (6 rows, render only);
   e  edge cases: --lib, a 56-character name, a snake_case name, customize=true with every
      advanced option left at "preset", toolchain spellings;
   v  every value source of cargo-generate in one generation (mode `sources`): user [values], a
@@ -240,7 +240,7 @@ def main():
         row = dict(zip(PROMPTED, combo))
         em.row(em.compiles(row), f"p{i:02}-{short(row)}", row)
 
-    # w: pairwise over all 13 options, each replayed from its ADR 0001 values block.
+    # w: pairwise over all 11 options, each replayed from its ADR 0001 values block.
     space = {**PROMPTED, "customize": CUSTOMIZE, **ADVANCED}
     for i, row in enumerate(pairwise(space), 1):
         mode = "build" if row["kind"] != "bevy" else "render"

@@ -61,6 +61,16 @@ What a generated project learned from Nebula's first month
 - The rendered `Cargo.lock` of app and lib: with dependencies in every kind no rendered lock is
   exact, so the first cargo command writes it and the first commit holds it, as it already did for
   bevy (D-CG-11 superseded by D-TL-38; D-TL-15 revised).
+- What a month of use never touched (docs/plans/done/2026-11-02-prune-the-payload.md): the
+  opt-in pre-commit hook, its `install-hooks` recipe and `--chmod` step (D-TL-30 withdrawn); the
+  verify skill's step that pointed at a `run-*` skill generator; the `/feature` skill and
+  workflow.md's "Sessions" section (D-CC-06, D-WF-15 withdrawn); the `commit_style` option, so
+  every project uses the plain message style and a project adopting release tooling writes the
+  Conventional Commits rules into its own workflow.md (D-WF-11); `branch_model = dev` (D-WF-12);
+  `license = Prosperity-3.0.0`, the one value that needed `license-file` (D-TL-32); and
+  `stop_hook = check` with its `stop-check.sh` script (D-CC-08). The dropped values abort
+  generation naming the value, so a saved `[values]` block that uses one fails loudly; the
+  payload went from 36 files to 32 and `customize` asks eight options instead of nine.
 
 ## [0.1.0] - 2026-10-05
 

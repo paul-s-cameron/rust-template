@@ -98,22 +98,25 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 
 ## D-CG-04 Option architecture
 - **Decision:** Options come in four groups: four prompts plus the project name (`kind`, `layout`,
-  `module_style`, `customize`); nine advanced options asked only when `customize` is true; derived
+  `module_style`, `customize`); eight advanced options asked only when `customize` is true; derived
   values and every advanced default, held in one preset table in `template/pre.rhai`; and
   everything else as a documented post-generation edit in `docs/customising.md`, which the README's
   Customising section summarises.
 - **Default / option:** `customize` = `false` (default) | `true`; prompted. Each other placeholder
   belongs to its own decision.
 - **Why:** Each prompt costs every user every time, and each option multiplies the configurations
-  that must stay correct: today's choices give about 39,000 combinations before toolchain spellings
-  [measured, from `template/cargo-generate.toml`]. Placeholders under
+  that must stay correct: today's choices give 6,912 combinations before toolchain spellings
+  (v0.1.0's nine options gave about 39,000) [measured, from `template/cargo-generate.toml`].
+  Placeholders under
   `[conditional.'customize'.placeholders]` work with `--silent` and interactively [verified with a
   pseudo-console driver; documented:
   [conditionals](https://cargo-generate.github.io/cargo-generate/templates/conditional.html)]. Each
   advanced option defaults to the sentinel `"preset"`, which `pre.rhai` replaces from the kind's
   row, so each default exists once whether or not the user customises. The integration run
-  confirmed the four prompts in order with their defaults preselected, the nine advanced prompts
-  after `customize = true`, and supplied values suppressing their prompts [verified].
+  confirmed the four prompts in order with their defaults preselected, the advanced prompts
+  after `customize = true`, and supplied values suppressing their prompts [verified]. v0.2.0
+  dropped `commit_style` and a value each of `branch_model`, `license` and `stop_hook`, none of
+  them chosen in a month of use (D-WF-11, D-WF-12, D-TL-32, D-CC-08).
 - **Alternatives:** Some 40 separately prompted options (fission-codes-style prompt fatigue);
   `sub_templates` per variant, rejected because sub-templates cannot share files
   ([cargo-generate#1054](https://github.com/cargo-generate/cargo-generate/issues/1054)) and need a
@@ -131,7 +134,8 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   `docs/maintaining.md`, "Adding or changing an option", lists the eight places an option touches.
 - **Revisit when:** An option is added or stops earning its prompt; the floor reaches 0.24, whose
   labelled choices could shorten the prompt texts.
-- **Status:** accepted, template v0.1.0, 2026-10-03.
+- **Status:** accepted, template v0.1.0, 2026-10-03; revised 2026-11-02 (v0.2.0): eight advanced
+  options, after `commit_style` and three values went unused for a month.
 
 ## D-CG-05 Default first in every choice list
 - **Decision:** Every `choices` list puts its default first; for advanced options that is
@@ -464,10 +468,10 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
 ## D-CG-16 Template test matrix
 - **Decision:** `test-matrix.sh` (bash) and stdlib Python 3.11+ scripts generate every row of
   `scripts/matrix_rows.py` into a temporary directory outside the repository and check it. Rows:
-  the prompted product with `customize = false` (12), a greedy pairwise array over all 13 options
-  (23), `commit_policy` x `stop_hook` (9, render only), edge cases (7), every value source at once
-  (1), lockfile (2), Bevy resolve (1) and abort (10: bad option values, toolchains and
-  rust-versions below the floor, and invalid crate names), 65 in all. The `w` rows and four edge
+  the prompted product with `customize = false` (12), a greedy pairwise array over all eleven
+  options (18), `commit_policy` x `stop_hook` (6, render only), edge cases (7), every value source
+  at once (1), lockfile (2), Bevy resolve (1) and abort (13: bad and dropped option values,
+  toolchains and rust-versions below the floor, and invalid crate names), 60 in all. The `w` rows and four edge
   rows are also regenerated from their ADR 0001 `[values]` block, which must give the same tree.
   Every generation runs with an empty `--config` and the caller's `CARGO_GENERATE_*` value
   variables unset. `just matrix` renders and runs the static checks; `just matrix-full` also
@@ -508,7 +512,7 @@ Rust 1.96.0, 2026-10-02 unless stated), [documented] means the linked primary so
   review: abort and lock checks that can fail, the value-source and replay rows, isolation from the
   caller's cargo-generate settings, and the new probes and hook cases; revised 2026-11-02
   (v0.2.0): no pre-commit hook smoke test, and only the fmt Stop hook is smoke-tested, since the
-  `check` value went with D-CC-08's revision; `x08` and `x09` abort on the dropped values.
+  `check` value went with D-CC-08's revision; `x07` to `x09` abort on the dropped values; 60 rows.
 
 ## D-CG-17 Template CI
 - **Decision:** `.github/workflows/template-ci.yml` runs on every push, on pull requests, weekly and

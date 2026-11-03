@@ -37,13 +37,13 @@ Git Bash:
 | Group | Rows | What it covers |
 |---|---|---|
 | `p` | `kind` x `layout` x `module_style` with `customize = false` (12) | the prompts, and pre.rhai's preset table against the `PRESET_DEFAULTS` oracle |
-| `w` | a greedy pairwise array over all 13 options (about 23) | every value pair of any two options; `customize = false` rows pass advanced values that cargo-generate neither validates nor shows to `[conditional]` (D-CG-06) |
+| `w` | a greedy pairwise array over all eleven options (about 18) | every value pair of any two options; `customize = false` rows pass advanced values that cargo-generate neither validates nor shows to `[conditional]` (D-CG-06) |
 | `s` | `commit_policy` x `stop_hook` (6, render only) | every `.claude/settings.json` and CLAUDE.md variant |
 | `e` | edge cases (7) | `--lib`, `--lib` beating `-d kind=app`, a 56-character name, a snake_case name, `customize = true` with every option at "preset", toolchain spellings |
 | `v` | value sources (1) | D-CG-15: user `[values]`, a favorite, the values-file variable, `CARGO_GENERATE_VALUE_*`, `--values-file` and `--define` in one generation, each beating the one before, and `CARGO_GENERATE_TEMPLATE_VALUES` doing nothing |
 | `l` | lockfile (2) | D-TL-15: a local `just lint` writes the lock (no kind ships one, D-TL-38); under `CI=true` it is used as is and a stale lock fails; without CI cargo updates it |
 | `r` | resolve (1) | a Bevy project's first cargo command writes Cargo.lock, and cargo-deny accepts its dependency tree, without compiling |
-| `x` | abort (10) | an invalid option value, a toolchain or `rust_version` below the floor (D-TL-01, D-TL-02), or a name that is no valid crate name (D-CG-13) aborts generation, and a phrase of the message appears after the log's `Error` line; the name rows are named by the bad name itself |
+| `x` | abort (13) | an invalid option value, a toolchain or `rust_version` below the floor (D-TL-01, D-TL-02), or a name that is no valid crate name (D-CG-13) aborts generation, and a phrase of the message appears after the log's `Error` line; the name rows are named by the bad name itself |
 
 The `w` rows and the edge rows `e01`, `e02`, `e06` and `e07` are also replayed in both tiers:
 test-matrix.sh regenerates each from its ADR 0001 `[values]` block with `--values-file`, as the
@@ -296,7 +296,7 @@ the tag and pushing are the user's actions.
    the latest template CI run.
 8. Interactive check, in a real terminal: `cargo generate --path template --name try-it` outside
    the repository. The four prompts appear in order with their defaults preselected, `customize =
-   true` reveals the nine advanced prompts, and with the favorite from the README installed, the
+   true` reveals the eight advanced prompts, and with the favorite from the README installed, the
    values it pins are not asked (the favorite clones the checkout's last commit, so it shows the
    committed template, D-CG-02).
 9. `const TEMPLATE_VERSION` in template/pre.rhai. In CHANGELOG.md, rename `## [Unreleased]` to

@@ -1,5 +1,5 @@
 # Prune what a generated project never uses
-Status: approved
+Status: done
 Tier: T3 (section 2 amends the option architecture, D-CG-04, and breaks saved `[values]` blocks; the records amended below are this repository's ADR)        Branch: main        Base: df08357
 
 ## Goal
@@ -173,6 +173,16 @@ without a further ask; the tags and the push stay the user's.
   D-CG-06, D-CG-08, D-CG-14, D-WF-09, maintaining.md and customising.md lose their mentions.
   `just check-decisions` ok; `just matrix` (render) PASS, 60 rows (the `s` group is six rows),
   `x08` and `x09` aborting as expected.
+- 2026-11-02, step 7: D-CG-04 (eight options, 6,912 combinations against about 39,000) and
+  D-CG-16 (18 pairwise rows, 6 settings rows, 13 abort rows, 60 in all) revised; the README's
+  prompt text, option table and index rows, maintaining.md's groups table and interactive check,
+  matrix_rows.py's docstring and CHANGELOG `[0.2.0]`'s Removed list follow. Counts, base
+  df08357 against this commit: payload files 36 to 32 (`git ls-tree -r template | wc -l`),
+  `git diff --stat` over template/ 32 insertions and 274 deletions; Liquid branch tags (`if`,
+  `elsif`, `unless`) in AGENTS.md.liquid 36 to 35 and in workflow.md.liquid 39 to 31. The
+  acceptance criterion's "about a third" held for workflow.md (a fifth) only in direction:
+  AGENTS.md's branches are nearly all `kind`, `layout`, `ci` and `commit_policy`, which stay.
+  The plan moves to done/. Full tier: see the line below.
 - 2026-11-02, step 5: no `commit_style`: the placeholder, the preset tables, `allowed`, the
   step-10 sentence and §6 collapse to the plain style, ADR 0001's row and `[values]` line,
   `OPTIONS` and the matrix's lists, the value-source row's slot (`rust_toolchain`: an env-file
